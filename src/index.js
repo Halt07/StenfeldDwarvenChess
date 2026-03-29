@@ -34,8 +34,8 @@ const pieceTypes = {
   blackReturn: 10
 };
 
-// var aiColor = pieceTypes.black; // set AI to black pieces
-const aiColor = pieceTypes.none; // disable AI
+var aiColor = pieceTypes.black; // set AI to black pieces
+// const aiColor = pieceTypes.none; // disable AI
 
 let board;
 let selected;
@@ -168,10 +168,10 @@ export function validMoves(piece, y, x, board, jump) {
     projectDiagonal(0, -1, x, y, piece, jump, valid, board);
   } else if (piece === 5 || piece === 6) {
     //slate
-    projectDiagonal(1, 1, x, y, piece, jump, valid, board);
-    projectDiagonal(-1, 1, x, y, piece, jump, valid, board);
-    projectDiagonal(1, -1, x, y, piece, jump, valid, board);
-    projectDiagonal(-1, -1, x, y, piece, jump, valid, board);
+    projectDiagonalJump(1, 1, x, y, piece, jump, valid, board);
+    projectDiagonalJump(-1, 1, x, y, piece, jump, valid, board);
+    projectDiagonalJump(1, -1, x, y, piece, jump, valid, board);
+    projectDiagonalJump(-1, -1, x, y, piece, jump, valid, board);
   } else if (piece === 7 || piece === 8) {
     //granite
     projectDiagonalAttack(1, 1, x, y, piece, valid, board);
@@ -212,6 +212,22 @@ const projectDiagonal = (nX, nY, x, y, piece, jump, valid, board) => {
 };
 
 //projects moves on one diagonal
+const projectDiagonalJump = (nX, nY, x, y, piece, jump, valid, board) => {
+  if (!bounds(nX, nY, x, y)) return;
+
+  let nPiece = board[y + nY][x + nX];
+  if (nPiece === 0 && !jump) {
+    valid.push([y + nY, x + nX]);
+  } else if (
+    nPiece !== 0 && //
+    bounds(nX * 2, nY * 2, x, y) && //
+    board[y + nY * 2][x + nX * 2] === 0
+  ) {
+    valid.push([y + nY * 2, x + nX * 2]);
+  }
+};
+
+//projects moves on one diagonal only to attack
 const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
   if (!bounds(nX, nY, x, y)) return;
 
@@ -229,7 +245,7 @@ const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
 // it's a multijump
 export const isMultiJump = (piece, fromX, fromY, toX, toY, board) => {
   // this is a jump
-  if (Math.abs(toY - fromY) > 1) {
+  if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
     validList = validMoves(piece, toY, toX, board, true);
     if (validList.length > 0) return true;
   }
@@ -254,26 +270,9 @@ let sketch = function (p) {
     button.style("font-size", "48px");
     button.mousePressed(reset);
 
-    button2 = p.createButton("Swap");
-    button2.position(
-      boardSize / 2 - 2.5 * squareSize,
-      boardSize + 2.5 * squareSize
-    );
-    button2.size(200, 80);
-    button2.style("font-family", "Bodoni");
-    button2.style("font-size", "48px");
-    button2.mousePressed(swapColor);
-
     reset();
   };
-  const swapColor = () => {
-    if (aiColor === pieceTypes.red) {
-      aiColor = pieceTypes.black;
-    } else {
-      aiColor = pieceTypes.red;
-    }
-    reset();
-  };
+  
   const reset = () => {
     console.log("Resetting Game");
     // initialize game
@@ -481,10 +480,10 @@ let sketch = function (p) {
     const piece = board[fromY][fromX]; // color
     turnsSinceEvent++;
     //checks if its a jump
-    updateBoard(fromX, fromY, toX, toY);
-    //breaks if multi jump. Needs to jump again!
+    const friendlyJump = updateBoard(fromX, fromY, toX, toY);
+    //breaks if multi jump and not a friendly jump. Needs to jump again!
     multijump = isMultiJump(piece, fromX, fromY, toX, toY, board);
-    if (multijump) {
+    if (multijump && !friendlyJump) {
       selected = [toX, toY];
       if (turn === aiColor) moveAI(convert(toX, toY, validList));
       return;
@@ -508,19 +507,19 @@ let sketch = function (p) {
     //checks for promotions
     if ((toY === boardPieces - 1 || toY === 0) && piece < 3) {
       
-      if(bounds(toX+1,toY,toX,toY) && board[toY][toX+1] === 0) {
+      if(bounds(1,0,toX,toY) && board[toY][toX+1] === 0) {
         board[toY][toX+1] = piece + 8;
         board[toY][toX] = pieceTypes.none;
-      } else if(bounds(toX-1,toY,toX,toY) && board[toY][toX-1] === 0) {
+      } else if(bounds(-1,0,toX,toY) && board[toY][toX-1] === 0) {
         board[toY][toX-1] = piece + 8;
         board[toY][toX] = pieceTypes.none;
       } 
       turnsSinceEvent = 0;
     } else if ((toY === boardPieces - 1 || toY === 0) && piece > 8) {
-      if(bounds(toX+1,toY,toX,toY) && board[toY][toX+1] === 0) {
+      if(bounds(1,0,toX,toY) && board[toY][toX+1] === 0) {
         board[toY][toX+1] = piece - 8;
         board[toY][toX] = pieceTypes.none;
-      } else if(bounds(toX-1,toY,toX,toY) && board[toY][toX-1] === 0) {
+      } else if(bounds(-1,0,toX,toY) && board[toY][toX-1] === 0) {
         board[toY][toX-1] = piece - 8;
         board[toY][toX] = pieceTypes.none;
       } 
@@ -528,15 +527,20 @@ let sketch = function (p) {
     } else {
       board[toY][toX] = piece;
     }
-
+let friendlyJump = false
     //checks for jumps
     if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
-      board[(toY + fromY) / 2][(toX + fromX) / 2] = 0;
+      if(normalize(board[(toY + fromY) / 2][(toX + fromX) / 2]) !== normalize(piece)){
+        board[(toY + fromY) / 2][(toX + fromX) / 2] = pieceTypes.none;
+      } else {
+friendlyJump = true
+      }
       turnsSinceEvent = 0;
     }
 
     // reset the validMoves
     validList = [];
+    return friendlyJump
   };
 
   const changeTurn = (t) => {
