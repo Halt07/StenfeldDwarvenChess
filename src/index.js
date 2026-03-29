@@ -35,7 +35,7 @@ const pieceTypes = {
 };
 
 // var aiColor = pieceTypes.black; // set AI to black pieces
-const aiColor = pieceTypes.none; // disable AI
+var aiColor = pieceTypes.none; // disable AI
 
 let board;
 let selected;
@@ -284,6 +284,7 @@ let sketch = function (p) {
   };
 
   const swapColor = () => {
+    console.log('Swapping AI mode')
     if (aiColor === pieceTypes.black) {
       aiColor = pieceTypes.none;
     } else {
