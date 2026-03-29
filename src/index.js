@@ -242,10 +242,10 @@ const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
   }
 };
 // does a jump move if possible, and returns whether
-// it's a multijump
-export const isMultiJump = (piece, fromX, fromY, toX, toY, board, isFriendlyJump) => {
+// it's a multijump 
+export const isMultiJump = (piece, fromX, fromY, toX, toY, board, blockMultiJump) => {
   // this is a jump
-  if ((Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) && !isFriendlyJump) {
+  if ((Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) && !blockMultiJump) {
     validList = validMoves(piece, toY, toX, board, true);
     if (validList.length > 0) return true;
   }
@@ -499,9 +499,9 @@ let sketch = function (p) {
     const piece = board[fromY][fromX]; // color
     turnsSinceEvent++;
     //checks if its a jump
-    const friendlyJump = updateBoard(fromX, fromY, toX, toY);
+    const friendlyJumpOrShatter = updateBoard(fromX, fromY, toX, toY);
     //breaks if multi jump and not a friendly jump. Needs to jump again!
-    multijump = isMultiJump(piece, fromX, fromY, toX, toY, board, friendlyJump);
+    multijump = isMultiJump(piece, fromX, fromY, toX, toY, board, friendlyJumpOrShatter);
     if (multijump) {
       selected = [toX, toY];
       if (turn === aiColor) moveAI(convert(toX, toY, validList));
@@ -548,19 +548,23 @@ let sketch = function (p) {
     }
     
     //checks for jumps
-    let friendlyJump = false
+    let friendlyJumpOrShatter = false //Blocks a multijump
     if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
       if(normalize(board[(toY + fromY) / 2][(toX + fromX) / 2]) !== normalize(piece)){
+        if(board[(toY + fromY) / 2][(toX + fromX) / 2] === (normalize(piece) === pieceTypes.red ? pieceTypes.blackMarble : pieceTypes.redMarble)){
+          friendlyJumpOrShatter = true;
+        }
         board[(toY + fromY) / 2][(toX + fromX) / 2] = pieceTypes.none;
+        
       } else {
-        friendlyJump = true
+        friendlyJumpOrShatter = true;
       }
       turnsSinceEvent = 0;
     }
 
     // reset the validMoves
     validList = [];
-    return friendlyJump
+    return friendlyJumpOrShatter
   };
 
   const changeTurn = (t) => {
