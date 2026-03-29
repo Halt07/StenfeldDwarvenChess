@@ -516,7 +516,7 @@ let sketch = function (p) {
     if (gameState !== 0) return;
 
     p.draw();
-    if (turn === aiColor) moveAI(allMoves(turn));
+    if (turn === aiColor) setTimeout(() => moveAI(allMoves(turn)), 1);
     selected = null;
   };
   const updateBoard = (fromX, fromY, toX, toY) => {
