@@ -24,8 +24,8 @@ const pieceTypes = {
   none: 0,
   red: 1,
   black: 2,
-  redKing: 3,
-  blackKing: 4,
+  redMarble: 3,
+  blackMarble: 4,
   redSlate: 5,
   blackSlate: 6,
   redGranite: 7,
@@ -34,8 +34,8 @@ const pieceTypes = {
   blackReturn: 10
 };
 
-var aiColor = pieceTypes.black; // set AI to black pieces
-// const aiColor = pieceTypes.none; // disable AI
+// var aiColor = pieceTypes.black; // set AI to black pieces
+const aiColor = pieceTypes.none; // disable AI
 
 let board;
 let selected;
@@ -109,12 +109,12 @@ export const print_board = (boardPrint) => {
 
 export const normalize = (piece) => {
   switch(piece){
-    case pieceTypes.redKing:
+    case pieceTypes.redMarble:
     case pieceTypes.redSlate:
     case pieceTypes.redGranite:
     case pieceTypes.redReturn:
       return pieceTypes.red;
-    case pieceTypes.blackKing:
+    case pieceTypes.blackMarble:
     case pieceTypes.blackSlate:
     case pieceTypes.blackGranite:
     case pieceTypes.blackReturn:
@@ -243,9 +243,9 @@ const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
 };
 // does a jump move if possible, and returns whether
 // it's a multijump
-export const isMultiJump = (piece, fromX, fromY, toX, toY, board) => {
+export const isMultiJump = (piece, fromX, fromY, toX, toY, board, isFriendlyJump) => {
   // this is a jump
-  if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
+  if ((Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) && !isFriendlyJump) {
     validList = validMoves(piece, toY, toX, board, true);
     if (validList.length > 0) return true;
   }
@@ -270,6 +270,25 @@ let sketch = function (p) {
     button.style("font-size", "48px");
     button.mousePressed(reset);
 
+    button2 = p.createButton("AI Play");
+    button2.position(
+      boardSize / 2 - 2.5 * squareSize,
+      boardSize + 2.5 * squareSize
+    );
+    button2.size(200, 80);
+    button2.style("font-family", "Bodoni");
+    button2.style("font-size", "48px");
+    button2.mousePressed(swapColor);
+
+    reset();
+  };
+
+  const swapColor = () => {
+    if (aiColor === pieceTypes.black) {
+      aiColor = pieceTypes.none;
+    } else {
+      aiColor = pieceTypes.black;
+    }
     reset();
   };
   
@@ -319,9 +338,9 @@ let sketch = function (p) {
     if (contains(validList, [y, x])) {
       p.fill(0, 0, 128);
     } else if ((x + y) % 2 === 0) {
-      p.fill(0xff);
-    } else {
       p.fill(0x80);
+    } else {
+      p.fill(0xff);
     }
     p.square(x * squareSize, y * squareSize, squareSize);
   };
@@ -482,8 +501,8 @@ let sketch = function (p) {
     //checks if its a jump
     const friendlyJump = updateBoard(fromX, fromY, toX, toY);
     //breaks if multi jump and not a friendly jump. Needs to jump again!
-    multijump = isMultiJump(piece, fromX, fromY, toX, toY, board);
-    if (multijump && !friendlyJump) {
+    multijump = isMultiJump(piece, fromX, fromY, toX, toY, board, friendlyJump);
+    if (multijump) {
       selected = [toX, toY];
       if (turn === aiColor) moveAI(convert(toX, toY, validList));
       return;
@@ -527,13 +546,14 @@ let sketch = function (p) {
     } else {
       board[toY][toX] = piece;
     }
-let friendlyJump = false
+    
     //checks for jumps
+    let friendlyJump = false
     if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
       if(normalize(board[(toY + fromY) / 2][(toX + fromX) / 2]) !== normalize(piece)){
         board[(toY + fromY) / 2][(toX + fromX) / 2] = pieceTypes.none;
       } else {
-friendlyJump = true
+        friendlyJump = true
       }
       turnsSinceEvent = 0;
     }
@@ -552,8 +572,9 @@ friendlyJump = true
   const getGameState = () => {
     var nextTurn = turn === 1 ? 2 : 1;
     let allMovesList = allMoves(turn);
+    let shattered = checkShattered(turn);
 
-    if (allMovesList.length === 0) return nextTurn;
+    if (allMovesList.length === 0 || shattered) return nextTurn;
     if (turnsSinceEvent >= 80) return 3;
     return 0;
   };
@@ -578,6 +599,18 @@ friendlyJump = true
       }
     }
     return allMovesList;
+  };
+
+  //check if current player shattered the other(broke opponent's Marble piece)
+  const checkShattered = (curTurn) => {
+      for (let i = 0; i < board.length; i++) {
+        for (let j = 0; j < board.length; j++) {
+          if (board[i][j] === (curTurn === pieceTypes.red ? pieceTypes.redMarble : pieceTypes.blackMarble)) {
+            return false
+          }
+        }
+      }
+      return true;
   };
 
   /* AI FUNCTIONS */
