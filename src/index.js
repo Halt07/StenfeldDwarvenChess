@@ -35,7 +35,7 @@ const pieceTypes = {
 };
 
 // var aiColor = pieceTypes.black; // set AI to black pieces
-var aiColor = pieceTypes.none; // disable AI
+let aiColor = pieceTypes.none; // disable AI
 
 let board;
 let selected;
@@ -44,6 +44,7 @@ let turn, turnsSinceEvent;
 let multijump;
 let button;
 let button2;
+let justCaptured = false; //Keep track of presence in a capture chain to prevent friendly jumps mid capture move
 const kingCorners = new Array(10);
 
 for (var i = 0; i < 10; i++) {
@@ -223,6 +224,7 @@ const projectDiagonalJump = (nX, nY, x, y, piece, jump, valid, board) => {
     bounds(nX * 2, nY * 2, x, y) && //
     board[y + nY * 2][x + nX * 2] === 0
   ) {
+    if(normalize(nPiece) !== normalize(piece) || (normalize(nPiece) === normalize(piece) && !justCaptured)) //prevent friendly jumps if in a capture chain
     valid.push([y + nY * 2, x + nX * 2]);
   }
 };
@@ -246,8 +248,11 @@ const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
 export const isMultiJump = (piece, fromX, fromY, toX, toY, board, blockMultiJump) => {
   // this is a jump
   if ((Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) && !blockMultiJump) {
+    justCaptured = true;
     validList = validMoves(piece, toY, toX, board, true);
-    if (validList.length > 0) return true;
+    if (validList.length > 0) {
+      return true;
+    }
   }
   return false;
 };
@@ -509,6 +514,8 @@ let sketch = function (p) {
       return;
     }
 
+    //Reset friendly jump preventor after finishing multijump
+    justCaptured = false;
     //print_board(board);
     turn = changeTurn(turn);
     // check for win/lose/draw
@@ -551,13 +558,14 @@ let sketch = function (p) {
     //checks for jumps
     let friendlyJumpOrShatter = false //Blocks a multijump
     if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
+      //If jumping enemy piece
       if(normalize(board[(toY + fromY) / 2][(toX + fromX) / 2]) !== normalize(piece)){
         if(board[(toY + fromY) / 2][(toX + fromX) / 2] === (normalize(piece) === pieceTypes.red ? pieceTypes.blackMarble : pieceTypes.redMarble)){
-          friendlyJumpOrShatter = true;
+          friendlyJumpOrShatter = true; //Shatter condition
         }
         board[(toY + fromY) / 2][(toX + fromX) / 2] = pieceTypes.none;
         
-      } else {
+      } else { //Friendly Jump
         friendlyJumpOrShatter = true;
       }
       turnsSinceEvent = 0;
