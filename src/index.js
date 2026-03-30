@@ -514,7 +514,7 @@ let sketch = function (p) {
       return;
     }
 
-    //Reset friendly jump preventor after finishing multijump
+    //Reset friendly jump preventor after finishing a capturing jump/multijump
     justCaptured = false;
     //print_board(board);
     turn = changeTurn(turn);
