@@ -3,7 +3,7 @@ import {
   validMoves,
   normalize,
   print_board,
-  isMultiJump
+  isMultiJump,
 } from "./index.js";
 
 var depth = 3;
@@ -211,6 +211,38 @@ function minimax(
   }
 }
 
+export function isThreatened(board, y, x, player) {
+  const opponent = player === 1 ? 2 : 1;
+
+  // Loop through adjacadjacent tiles to find opponent pieces
+  for (let i = Math.max(y - 1, 0); i < Math.min(y + 2, board.length); i++) {
+    for (let j = Math.max(x - 1, 0); j < Math.min(x + 2, board.length); j++) {
+      // If this is an opponent piece
+      if (normalize(board[i][j]) === opponent) {
+        // Get all moves for that piece
+        let moves = validMoves(board[i][j], i, j, board, false);
+
+        for (let move of moves) {
+          let [toY, toX] = move;
+
+          // Check if this move is a jump
+          if (Math.abs(toY - i) > 1 || Math.abs(toX - j) > 1) {
+            let midY = (toY + i) / 2;
+            let midX = (toX + j) / 2;
+
+            // If the jumped piece is OUR piece at (y, x)
+            if (midY === y && midX === x) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
 function evaluateBoard(board, color) {
   var score = 0;
 
@@ -253,6 +285,11 @@ function evaluateBoard(board, color) {
       // Bonus for mobility
       let moves = validMoves(piece, i, j, board, false).length;
       val += moves * 0.5;
+
+      // Less likable if immediate danger
+      if (sign === 1 && isThreatened(board, i, j, color)) {
+        val -= val * 0.3;
+      }
       score += val * sign;
     }
   }

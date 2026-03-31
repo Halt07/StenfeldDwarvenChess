@@ -1,7 +1,6 @@
 import p5 from "p5";
 import { computerMove } from "./ai.js";
 
-
 /* GLOBAL VARIABLES */
 
 let squareSize = 80; // 60
@@ -19,7 +18,7 @@ const pieceTypes = {
   redGranite: 7,
   blackGranite: 8,
   redReturn: 9,
-  blackReturn: 10
+  blackReturn: 10,
 };
 
 // var aiColor = pieceTypes.black; // set AI to black pieces
@@ -40,7 +39,7 @@ for (var i = 0; i < 10; i++) {
   var scale = i % 2 === 0 ? 2 : 5;
   kingCorners[i] = [
     (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale
+    (Math.sin(theta) * pieceSize) / scale,
   ];
 }
 
@@ -51,7 +50,7 @@ for (var i = 0; i < 3; i++) {
   var scale = 2;
   slateCorners[i] = [
     (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale
+    (Math.sin(theta) * pieceSize) / scale,
   ];
 }
 
@@ -62,7 +61,7 @@ for (var i = 0; i < 4; i++) {
   var scale = i % 2 === 0 ? 2 : 5;
   graniteCorners[i] = [
     (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale
+    (Math.sin(theta) * pieceSize) / scale,
   ];
 }
 
@@ -73,11 +72,9 @@ for (var i = 0; i < 5; i++) {
   var scale = 5;
   returnCorners[i] = [
     (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale
+    (Math.sin(theta) * pieceSize) / scale,
   ];
 }
-
-
 
 let curWindowWidth, curWindowHeight;
 
@@ -88,16 +85,15 @@ export const print_board = (boardPrint) => {
     row = "";
     for (j = 0; j < boardPieces; j++) {
       p = boardPrint[i][j];
-      if (p === 0) row += "case"
+      if (p === 0) row += "case";
       else row += String(p) + " ";
     }
     console.log(row);
   }
 };
 
-
 export const normalize = (piece) => {
-  switch(piece){
+  switch (piece) {
     case pieceTypes.redMarble:
     case pieceTypes.redSlate:
     case pieceTypes.redGranite:
@@ -107,9 +103,9 @@ export const normalize = (piece) => {
     case pieceTypes.blackSlate:
     case pieceTypes.blackGranite:
     case pieceTypes.blackReturn:
-       return pieceTypes.black;
+      return pieceTypes.black;
   }
-  return piece
+  return piece;
 };
 export const comparePieces = (a, b) => normalize(a) === normalize(b);
 export const isKing = (a) => a > 2;
@@ -171,11 +167,11 @@ export function validMoves(piece, y, x, board, jump) {
     projectDiagonal(-1, 0, x, y, piece, jump, valid, board);
     projectDiagonal(0, 1, x, y, piece, jump, valid, board);
     projectDiagonal(0, -1, x, y, piece, jump, valid, board);
-  } else if (piece === 9){
+  } else if (piece === 9) {
     //red returns
     projectDiagonal(1, 1, x, y, piece, jump, valid, board);
     projectDiagonal(-1, 1, x, y, piece, jump, valid, board);
-  } else if (piece === 10){
+  } else if (piece === 10) {
     //black returns
     projectDiagonal(1, -1, x, y, piece, jump, valid, board);
     projectDiagonal(-1, -1, x, y, piece, jump, valid, board);
@@ -192,7 +188,7 @@ const projectDiagonal = (nX, nY, x, y, piece, jump, valid, board) => {
     valid.push([y + nY, x + nX]);
   } else if (
     nPiece !== 0 && //
-    normalize(nPiece) !== normalize(piece) && //
+    !comparePieces(nPiece, piece) && //
     bounds(nX * 2, nY * 2, x, y) && //
     board[y + nY * 2][x + nX * 2] === 0
   ) {
@@ -212,8 +208,12 @@ const projectDiagonalJump = (nX, nY, x, y, piece, jump, valid, board) => {
     bounds(nX * 2, nY * 2, x, y) && //
     board[y + nY * 2][x + nX * 2] === 0
   ) {
-    if(normalize(nPiece) !== normalize(piece) || (normalize(nPiece) === normalize(piece) && !justCaptured)) //prevent friendly jumps if in a capture chain
-    valid.push([y + nY * 2, x + nX * 2]);
+    if (
+      !comparePieces(nPiece, piece) ||
+      (comparePieces(nPiece, piece) && !justCaptured)
+    )
+      //prevent friendly jumps if in a capture chain
+      valid.push([y + nY * 2, x + nX * 2]);
   }
 };
 
@@ -224,7 +224,7 @@ const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
   let nPiece = board[y + nY][x + nX];
   if (
     nPiece !== 0 && //
-    normalize(nPiece) !== normalize(piece) && //
+    !comparePieces(nPiece, piece) && //
     bounds(nX * 2, nY * 2, x, y) && //
     board[y + nY * 2][x + nX * 2] === 0
   ) {
@@ -232,10 +232,21 @@ const projectDiagonalAttack = (nX, nY, x, y, piece, valid, board) => {
   }
 };
 // does a jump move if possible, and returns whether
-// it's a multijump 
-export const isMultiJump = (piece, fromX, fromY, toX, toY, board, blockMultiJump) => {
+// it's a multijump
+export const isMultiJump = (
+  piece,
+  fromX,
+  fromY,
+  toX,
+  toY,
+  board,
+  blockMultiJump
+) => {
   // this is a jump
-  if ((Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) && !blockMultiJump) {
+  if (
+    (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) &&
+    !blockMultiJump
+  ) {
     justCaptured = true;
     validList = validMoves(piece, toY, toX, board, true);
     if (validList.length > 0) {
@@ -263,12 +274,13 @@ let sketch = function (p) {
     button.style("font-size", "48px");
     button.mousePressed(reset);
 
-    button2 = p.createButton("AI Play");
+    button2 = p.createButton("AI Off");
     button2.position(
       boardSize / 2 - 2.5 * squareSize,
       boardSize + 2.5 * squareSize
     );
     button2.size(200, 80);
+    button2.style("background-color", "crimson");
     button2.style("font-family", "Bodoni");
     button2.style("font-size", "48px");
     button2.mousePressed(swapColor);
@@ -277,15 +289,19 @@ let sketch = function (p) {
   };
 
   const swapColor = () => {
-    console.log('Swapping AI mode')
+    console.log("Swapping AI mode");
     if (aiColor === pieceTypes.black) {
+      button2.html("AI Off");
+      button2.style("background-color", "crimson");
       aiColor = pieceTypes.none;
     } else {
+      button2.html("AI On");
+      button2.style("background-color", "chartreuse");
       aiColor = pieceTypes.black;
     }
     reset();
   };
-  
+
   const reset = () => {
     console.log("Resetting Game");
     // initialize game
@@ -299,7 +315,7 @@ let sketch = function (p) {
         [0, 0, 0, 0, 0, 0, 0, 0, 0],
         [7, 0, 1, 0, 1, 0, 1, 0, 7],
         [0, 1, 0, 1, 0, 1, 0, 1, 0],
-        [5, 0, 7, 0, 3, 0, 7, 0, 5]
+        [5, 0, 7, 0, 3, 0, 7, 0, 5],
       ];
     } else {
       board = [
@@ -311,7 +327,7 @@ let sketch = function (p) {
         [0, 0, 0, 0, 0, 0, 0, 0, 0],
         [8, 0, 2, 0, 2, 0, 2, 0, 8],
         [0, 2, 0, 2, 0, 2, 0, 2, 0],
-        [6, 0, 8, 0, 2, 0, 8, 0, 6]
+        [6, 0, 8, 0, 2, 0, 8, 0, 6],
       ];
     }
 
@@ -321,7 +337,9 @@ let sketch = function (p) {
     turnsSinceEvent = 0;
     multijump = false;
 
-    p.createCanvas(boardSize, boardSize);
+    p.createCanvas(boardSize + squareSize * 3, boardSize);
+    p.stroke("black");
+    p.square(1, 1, boardSize - 2);
     p.noStroke();
     if (turn === aiColor) moveAI(allMoves(turn));
 
@@ -334,13 +352,24 @@ let sketch = function (p) {
     } else if ((x + y) % 2 === 0) {
       p.fill(0x80);
     } else {
-      p.fill(0xff);
+      p.fill(0xfff0);
     }
-    p.square(x * squareSize, y * squareSize, squareSize);
+    p.rect(
+      x * squareSize + (x === 0 ? (x === boardPieces - 1 ? -1 : 1) : 0),
+      y * squareSize + (y === 0 ? (y === boardPieces - 1 ? -1 : 1) : 0),
+      squareSize - (x === 0 || x === boardPieces - 1 ? 1 : 0),
+      squareSize - (y === 0 || y === boardPieces - 1 ? 1 : 0)
+    );
   };
 
-  const drawPiece = (x, y) => {
+  // Finds a piece on the board and draws it
+  const findAndDrawPiece = (x, y) => {
     const piece = board[y][x];
+    drawPiece(x, y, piece);
+  };
+
+  // Draws the given piece at the coordinates provided in relation to squareSize
+  const drawPiece = (x, y, piece) => {
     const [selectedX, selectedY] = selected || [];
     if (selectedX === x && selectedY === y) {
       p.stroke(0xff);
@@ -378,7 +407,7 @@ let sketch = function (p) {
         let offsetY = y * squareSize + squareSize / 2;
 
         p.beginShape();
-        for (var i = 0;i < 3; i++)
+        for (var i = 0; i < 3; i++)
           p.vertex(slateCorners[i][0] + offsetX, slateCorners[i][1] + offsetY);
         p.endShape(p.CLOSE);
       }
@@ -390,8 +419,11 @@ let sketch = function (p) {
         let offsetY = y * squareSize + squareSize / 2;
 
         p.beginShape();
-        for (var i = 0;i < 4; i++)
-          p.vertex(graniteCorners[i][0] + offsetX, graniteCorners[i][1] + offsetY);
+        for (var i = 0; i < 4; i++)
+          p.vertex(
+            graniteCorners[i][0] + offsetX,
+            graniteCorners[i][1] + offsetY
+          );
         p.endShape(p.CLOSE);
       }
 
@@ -402,8 +434,11 @@ let sketch = function (p) {
         let offsetY = y * squareSize + squareSize / 2;
 
         p.beginShape();
-        for (var i = 0;i < 5; i++)
-          p.vertex(returnCorners[i][0] + offsetX, returnCorners[i][1] + offsetY);
+        for (var i = 0; i < 5; i++)
+          p.vertex(
+            returnCorners[i][0] + offsetX,
+            returnCorners[i][1] + offsetY
+          );
         p.endShape(p.CLOSE);
       }
     }
@@ -448,8 +483,28 @@ let sketch = function (p) {
     for (let x = 0; x < boardPieces; x++) {
       for (let y = 0; y < boardPieces; y++) {
         drawBoard(x, y);
-        drawPiece(x, y);
+        findAndDrawPiece(x, y);
       }
+    }
+
+    // Draw piece key
+    const pieceKey = [
+      [pieceTypes.red, "Basalt"],
+      [pieceTypes.blackReturn, "Basalt(Fallen)"],
+      [pieceTypes.redSlate, "Slate"],
+      [pieceTypes.blackGranite, "Granite"],
+      [pieceTypes.redMarble, "Marble"],
+    ];
+    for (let y = 0; y < 5; y++) {
+      drawPiece(boardPieces, y, pieceKey[y][0]);
+      const text = pieceKey[y][1];
+      p.fill("black");
+      p.textSize(20);
+      p.text(
+        text,
+        (boardPieces + 1) * squareSize,
+        (y + 1) * squareSize - (squareSize / 2 - 7)
+      );
     }
   };
 
@@ -495,7 +550,15 @@ let sketch = function (p) {
     //checks if its a jump
     const friendlyJumpOrShatter = updateBoard(fromX, fromY, toX, toY);
     //breaks if multi jump and not a friendly jump. Needs to jump again!
-    multijump = isMultiJump(piece, fromX, fromY, toX, toY, board, friendlyJumpOrShatter);
+    multijump = isMultiJump(
+      piece,
+      fromX,
+      fromY,
+      toX,
+      toY,
+      board,
+      friendlyJumpOrShatter
+    );
     if (multijump) {
       selected = [toX, toY];
       if (turn === aiColor) moveAI(convert(toX, toY, validList));
@@ -521,39 +584,43 @@ let sketch = function (p) {
 
     //checks for promotions
     if ((toY === boardPieces - 1 || toY === 0) && piece < 3) {
-      
-      if(bounds(1,0,toX,toY) && board[toY][toX+1] === 0) {
-        board[toY][toX+1] = piece + 8;
+      if (bounds(1, 0, toX, toY) && board[toY][toX + 1] === 0) {
+        board[toY][toX + 1] = piece + 8;
         board[toY][toX] = pieceTypes.none;
-      } else if(bounds(-1,0,toX,toY) && board[toY][toX-1] === 0) {
-        board[toY][toX-1] = piece + 8;
+      } else if (bounds(-1, 0, toX, toY) && board[toY][toX - 1] === 0) {
+        board[toY][toX - 1] = piece + 8;
         board[toY][toX] = pieceTypes.none;
-      } 
+      }
       turnsSinceEvent = 0;
     } else if ((toY === boardPieces - 1 || toY === 0) && piece > 8) {
-      if(bounds(1,0,toX,toY) && board[toY][toX+1] === 0) {
-        board[toY][toX+1] = piece - 8;
+      if (bounds(1, 0, toX, toY) && board[toY][toX + 1] === 0) {
+        board[toY][toX + 1] = piece - 8;
         board[toY][toX] = pieceTypes.none;
-      } else if(bounds(-1,0,toX,toY) && board[toY][toX-1] === 0) {
-        board[toY][toX-1] = piece - 8;
+      } else if (bounds(-1, 0, toX, toY) && board[toY][toX - 1] === 0) {
+        board[toY][toX - 1] = piece - 8;
         board[toY][toX] = pieceTypes.none;
-      } 
+      }
       turnsSinceEvent = 0;
     } else {
       board[toY][toX] = piece;
     }
-    
+
     //checks for jumps
-    let friendlyJumpOrShatter = false //Blocks a multijump
+    let friendlyJumpOrShatter = false; //Blocks a multijump
     if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
       //If jumping enemy piece
-      if(normalize(board[(toY + fromY) / 2][(toX + fromX) / 2]) !== normalize(piece)){
-        if(board[(toY + fromY) / 2][(toX + fromX) / 2] === (normalize(piece) === pieceTypes.red ? pieceTypes.blackMarble : pieceTypes.redMarble)){
+      if (!comparePieces(board[(toY + fromY) / 2][(toX + fromX) / 2], piece)) {
+        if (
+          board[(toY + fromY) / 2][(toX + fromX) / 2] ===
+          (comparePieces(piece, pieceTypes.red)
+            ? pieceTypes.blackMarble
+            : pieceTypes.redMarble)
+        ) {
           friendlyJumpOrShatter = true; //Shatter condition
         }
         board[(toY + fromY) / 2][(toX + fromX) / 2] = pieceTypes.none;
-        
-      } else { //Friendly Jump
+      } else {
+        //Friendly Jump
         friendlyJumpOrShatter = true;
       }
       turnsSinceEvent = 0;
@@ -561,7 +628,7 @@ let sketch = function (p) {
 
     // reset the validMoves
     validList = [];
-    return friendlyJumpOrShatter
+    return friendlyJumpOrShatter;
   };
 
   const changeTurn = (t) => {
@@ -589,8 +656,8 @@ let sketch = function (p) {
   //run valid moves for each piece
   const allMoves = (curTurn) => {
     let allMovesList = [];
-    for (let i = 0; i < board.length; i++) {
-      for (let j = 0; j < board.length; j++) {
+    for (let i = 0; i < boardPieces; i++) {
+      for (let j = 0; j < boardPieces; j++) {
         if (normalize(board[i][j]) === curTurn) {
           let toMove = validMoves(board[i][j], i, j, board, false);
           toMove.forEach((element) =>
@@ -604,14 +671,19 @@ let sketch = function (p) {
 
   //check if current player shattered the other(broke opponent's Marble piece)
   const checkShattered = (curTurn) => {
-      for (let i = 0; i < board.length; i++) {
-        for (let j = 0; j < board.length; j++) {
-          if (board[i][j] === (curTurn === pieceTypes.red ? pieceTypes.redMarble : pieceTypes.blackMarble)) {
-            return false
-          }
+    for (let i = 0; i < boardPieces; i++) {
+      for (let j = 0; j < boardPieces; j++) {
+        if (
+          board[i][j] ===
+          (curTurn === pieceTypes.red
+            ? pieceTypes.redMarble
+            : pieceTypes.blackMarble)
+        ) {
+          return false;
         }
       }
-      return true;
+    }
+    return true;
   };
 
   /* AI FUNCTIONS */
