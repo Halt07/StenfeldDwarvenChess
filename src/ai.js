@@ -215,7 +215,6 @@ export function isThreatened(board, y, x, player) {
   const opponent = player === 1 ? 2 : 1;
 
   // Loop through adjacadjacent tiles to find opponent pieces
-
   for (let i = Math.max(y - 1, 0); i < Math.min(y + 2, board.length); i++) {
     for (let j = Math.max(x - 1, 0); j < Math.min(x + 2, board.length); j++) {
       // If this is an opponent piece
