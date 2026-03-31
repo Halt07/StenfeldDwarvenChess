@@ -6,14 +6,20 @@ import {
   isMultiJump
 } from "./index.js";
 
-var depth = 6;
+var depth = 3;
 
 const pieceTypes = {
   none: 0,
   red: 1,
   black: 2,
-  redKing: 3,
-  blackKing: 4
+  redMarble: 3,
+  blackMarble: 4,
+  redSlate: 5,
+  blackSlate: 6,
+  redGranite: 7,
+  blackGranite: 8,
+  redReturn: 9,
+  blackReturn: 10,
 };
 
 //TO DO: ADD MULTIJUMP
@@ -125,7 +131,7 @@ function minimax(
           currentlyMultijump[1],
           currentlyMultijump[2],
           element[0],
-          element[1]
+          element[1],
         ])
       );
     } else {
@@ -208,7 +214,11 @@ function minimax(
 function evaluateBoard(board, color) {
   var score = 0;
 
-  var i, j, piece, sign, val;
+  let i,
+    j,
+    piece,
+    sign,
+    val = 0;
   for (i = 0; i < boardPieces; i++) {
     for (j = 0; j < boardPieces; j++) {
       piece = board[i][j];
@@ -217,7 +227,32 @@ function evaluateBoard(board, color) {
       // val = piece > 2 ? 5 : 3;
       // score += val * sign;
       sign = normalize(piece) === color ? 1 : -1;
-      val = piece > 2 ? 5 : 3;
+
+      switch (piece) {
+        case pieceTypes.redMarble:
+        case pieceTypes.blackMarble:
+          val = 100;
+          break;
+        case pieceTypes.redSlate:
+        case pieceTypes.blackSlate:
+          val = 5;
+          break;
+        case pieceTypes.redGranite:
+        case pieceTypes.blackGranite:
+          val = 8;
+          break;
+        case pieceTypes.redReturn:
+        case pieceTypes.blackReturn:
+          val = 6;
+          break;
+        default:
+          val = 4;
+          break;
+      }
+
+      // Bonus for mobility
+      let moves = validMoves(piece, i, j, board, false).length;
+      val += moves * 0.5;
       score += val * sign;
     }
   }
