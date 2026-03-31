@@ -337,7 +337,7 @@ let sketch = function (p) {
     turnsSinceEvent = 0;
     multijump = false;
 
-    p.createCanvas(boardSize + squareSize * 3, boardSize);
+    p.createCanvas(boardSize + squareSize * 3.5, boardSize);
     p.stroke("black");
     p.square(1, 1, boardSize - 2);
     p.noStroke();
@@ -352,7 +352,7 @@ let sketch = function (p) {
     } else if ((x + y) % 2 === 0) {
       p.fill(0x80);
     } else {
-      p.fill(0xfff0);
+      p.fill(0xff);
     }
     p.rect(
       x * squareSize + (x === 0 ? (x === boardPieces - 1 ? -1 : 1) : 0),
@@ -360,6 +360,19 @@ let sketch = function (p) {
       squareSize - (x === 0 || x === boardPieces - 1 ? 1 : 0),
       squareSize - (y === 0 || y === boardPieces - 1 ? 1 : 0)
     );
+    // Grid coordinates
+    if ((x + y) % 2 === 0) {
+      p.fill(0xff);
+    } else {
+      p.fill(0x80);
+    }
+    if(x === 0){
+      p.text(9 - y,1, (y+1) * squareSize - (squareSize / 2 - 6))
+    }
+    if(y === boardPieces - 1){
+      console.log(String.fromCharCode(65 + x))
+      p.text(String.fromCharCode(65 + x), x * squareSize + (squareSize / 2 - 6), (y+1) * squareSize - 1)
+    }
   };
 
   // Finds a piece on the board and draws it
@@ -489,23 +502,54 @@ let sketch = function (p) {
 
     // Draw piece key
     const pieceKey = [
-      [pieceTypes.red, "Basalt"],
-      [pieceTypes.blackReturn, "Basalt(Fallen)"],
-      [pieceTypes.redSlate, "Slate"],
-      [pieceTypes.blackGranite, "Granite"],
-      [pieceTypes.redMarble, "Marble"],
+      [pieceTypes.red, "Basalt", " Move: Diagonal Forward\n Break: Diagonal Forward\n Fall: Reach end of board"],
+      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward"],
+      [pieceTypes.redSlate, "Slate", " Move: All Diagonals\n Break: All Diagonals\n Stenskred: Jump friendly piece"],
+      [pieceTypes.blackGranite, "Granite", " Move: Orthogonally\n Break: All Directions"],
+      [pieceTypes.redMarble, "Marble", " Move: All Directions\n Break: All Directions"],
     ];
     for (let y = 0; y < 5; y++) {
       drawPiece(boardPieces, y, pieceKey[y][0]);
-      const text = pieceKey[y][1];
       p.fill("black");
       p.textSize(20);
       p.text(
-        text,
+        pieceKey[y][1],
         (boardPieces + 1) * squareSize,
-        (y + 1) * squareSize - (squareSize / 2 - 7)
+        (y + 1) * squareSize - (squareSize / 3 * 2)
+      );
+      p.textSize(14);
+      p.text(
+        pieceKey[y][2],
+        (boardPieces + 1) * squareSize,
+        (y + 1) * squareSize - (squareSize / 16 * 7)
       );
     }
+
+    //Instructions
+    p.textSize(20);
+      p.text(
+        "Objective:",
+        (boardPieces + 0.1) * squareSize,
+        6 * squareSize - (squareSize / 3 * 2)
+      );
+      p.textSize(18);
+      p.text(
+        "Shatter your opponent's Marble.",
+        (boardPieces + 0.2) * squareSize,
+        6 * squareSize - (squareSize / 5 * 2)
+      );
+      p.textSize(20);
+      p.text(
+        "How:",
+        (boardPieces + 0.1) * squareSize,
+        6.7 * squareSize - (squareSize / 3 * 2)
+      );
+      p.textSize(18);
+      p.text(
+        "Break opponent pieces by\njumping over them.",
+        (boardPieces + 0.2) * squareSize,
+        6.7 * squareSize - (squareSize / 5 * 2)
+      );
   };
 
   /* PLAYING THE GAME */
