@@ -361,7 +361,7 @@ let sketch = function (p) {
       squareSize - (y === 0 || y === boardPieces - 1 ? 1 : 0)
     );
     // Grid coordinates
-    if ((x + y) % 2 === 0) {
+    if ((x + y) % 2 === 0 || contains(validList, [y, x])) {
       p.fill(0xff);
     } else {
       p.fill(0x80);
