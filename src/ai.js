@@ -215,8 +215,9 @@ export function isThreatened(board, y, x, player) {
   const opponent = player === 1 ? 2 : 1;
 
   // Loop through adjacadjacent tiles to find opponent pieces
-  for (let i = Math.max(y-1, 0); i < Math.min(y+2, board.length); i++) {
-    for (let j = Math.max(x-1, 0); j < Math.min(x+2, board.length); j++) {
+
+  for (let i = Math.max(y - 1, 0); i < Math.min(y + 2, board.length); i++) {
+    for (let j = Math.max(x - 1, 0); j < Math.min(x + 2, board.length); j++) {
       // If this is an opponent piece
       if (normalize(board[i][j]) === opponent) {
         // Get all moves for that piece
@@ -287,9 +288,10 @@ function evaluateBoard(board, color) {
       val += moves * 0.5;
 
       // Less likable if immediate danger
-     if(sign === 1 && isThreatened(board, i, j, color)){
-       val -= (val * 0.3)
-     }
+
+      if (sign === 1 && isThreatened(board, i, j, color)) {
+        val -= val * 0.3;
+      }
       score += val * sign;
     }
   }
