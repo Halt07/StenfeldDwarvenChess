@@ -58,7 +58,7 @@ export const comparePieces = (a, b) => normalize(a) === normalize(b);
 export const opponent = (color) =>
   color === pieceTypes.red ? pieceTypes.black : pieceTypes.red;
 
-const marbleOf = (color) =>
+export const marbleOf = (color) =>
   color === pieceTypes.red ? pieceTypes.redMarble : pieceTypes.blackMarble;
 
 const inBounds = (y, x) =>

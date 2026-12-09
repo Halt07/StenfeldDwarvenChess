@@ -1,5 +1,11 @@
 import p5 from "p5";
-import { computerMove } from "./ai.js";
+import {
+  computerMove,
+  DIFFICULTIES,
+  DEFAULT_DIFFICULTY,
+  STYLES,
+  DEFAULT_STYLE,
+} from "./ai.js";
 import {
   BOARD_SIZE,
   RESULT,
@@ -21,12 +27,16 @@ let boardSize = boardPieces * squareSize;
 
 // var aiColor = pieceTypes.black; // set AI to black pieces
 let aiColor = pieceTypes.none; // disable AI
+let aiDifficulty = DEFAULT_DIFFICULTY;
+let aiStyle = DEFAULT_STYLE;
 
 let state; // game state from rules.js: board, turn, capture chain, draw count
 let selected; // [x, y] of the selected piece
 let validList; // [y, x] squares the selected piece can move to
 let button;
 let button2;
+let difficultySelect;
+let styleSelect;
 const kingCorners = new Array(10);
 
 for (var i = 0; i < 10; i++) {
@@ -73,6 +83,9 @@ for (var i = 0; i < 5; i++) {
 
 let curWindowWidth, curWindowHeight;
 
+// Text sizes were designed for 80px squares; scale them with the board
+const scaledText = (size) => (size * squareSize) / 80;
+
 const contains = (a, obj) => {
   return JSON.stringify(a).includes(JSON.stringify(obj));
 };
@@ -82,32 +95,65 @@ let sketch = function (p) {
   /* RESET AND DRAWING FUNCTIONS */
 
   p.setup = () => {
-    curWindowWidth = window.innerWidth;
-    curWindowHeight = window.innerHeight;
+    p.createCanvas(1, 1).parent("app"); // sized in resizeLayout()
 
-    button = p.createButton("Reset");
-    button.position(
-      boardSize / 2 + squareSize / 4,
-      boardSize + 2.5 * squareSize
-    );
-    button.size(200, 80);
-    button.style("font-family", "Bodoni");
-    button.style("font-size", "48px");
-    button.mousePressed(reset);
+    // Controls row under the board: difficulty, style, AI on/off, reset
+    difficultySelect = p.createSelect().parent("controls");
+    for (const [key, { label }] of Object.entries(DIFFICULTIES)) {
+      difficultySelect.option(label, key);
+    }
+    difficultySelect.selected(aiDifficulty);
+    difficultySelect.changed(() => {
+      aiDifficulty = difficultySelect.value();
+    });
+    difficultySelect.attribute("title", "AI difficulty");
 
-    button2 = p.createButton("AI Off");
-    button2.position(
-      boardSize / 2 - 2.5 * squareSize,
-      boardSize + 2.5 * squareSize
-    );
-    button2.size(200, 80);
+    styleSelect = p.createSelect().parent("controls");
+    for (const [key, { label }] of Object.entries(STYLES)) {
+      styleSelect.option(label, key);
+    }
+    styleSelect.selected(aiStyle);
+    styleSelect.changed(() => {
+      aiStyle = styleSelect.value();
+    });
+    styleSelect.attribute("title", "AI play style");
+
+    button2 = p.createButton("AI Off").parent("controls");
     button2.style("background-color", "crimson");
-    button2.style("font-family", "Bodoni");
-    button2.style("font-size", "48px");
     button2.mousePressed(swapColor);
 
+    button = p.createButton("Reset").parent("controls");
+    button.mousePressed(reset);
+
+    for (const control of [difficultySelect, styleSelect, button2, button]) {
+      control.style("font-family", "Bodoni");
+    }
+
     p.noLoop(); // only redraw when something changes
+    resizeLayout();
     reset();
+  };
+
+  // Sizes the board, canvas and controls to fit the window
+  const resizeLayout = () => {
+    curWindowWidth = window.innerWidth;
+    curWindowHeight = window.innerHeight;
+    const minDim = Math.min(curWindowWidth, curWindowHeight);
+    squareSize = (2 * minDim) / 3 / boardPieces;
+    pieceSize = (squareSize * 3) / 4;
+    boardSize = boardPieces * squareSize;
+    p.resizeCanvas(boardSize + squareSize * 3.5, boardSize);
+
+    // Four controls, each 2.5 squares wide, centred under the whole canvas
+    // (board plus side panel)
+    const controls = document.getElementById("controls");
+    controls.style.width = `${p.width}px`;
+    controls.style.gap = `${squareSize / 4}px`;
+    controls.style.marginTop = `${squareSize / 4}px`;
+    for (const control of [difficultySelect, styleSelect, button2, button]) {
+      control.size(squareSize * 2.5, squareSize);
+      control.style("font-size", `${squareSize * 0.45}px`);
+    }
   };
 
   const swapColor = () => {
@@ -131,10 +177,6 @@ let sketch = function (p) {
     selected = null;
     validList = [];
 
-    p.createCanvas(boardSize + squareSize * 3.5, boardSize);
-    p.stroke("black");
-    p.square(1, 1, boardSize - 2);
-    p.noStroke();
     if (state.turn === aiColor) moveAI();
 
     updateStatus();
@@ -161,11 +203,12 @@ let sketch = function (p) {
     } else {
       p.fill(0x80);
     }
+    p.textSize(scaledText(18));
     if(x === 0){
-      p.text(9 - y,1, (y+1) * squareSize - (squareSize / 2 - 6))
+      p.text(9 - y,1, (y+1) * squareSize - (squareSize / 2 - scaledText(6)))
     }
     if(y === boardPieces - 1){
-      p.text(String.fromCharCode(65 + x), x * squareSize + (squareSize / 2 - 6), (y+1) * squareSize - 1)
+      p.text(String.fromCharCode(65 + x), x * squareSize + (squareSize / 2 - scaledText(6)), (y+1) * squareSize - 1)
     }
   };
 
@@ -270,26 +313,17 @@ let sketch = function (p) {
       curWindowWidth !== window.innerWidth ||
       curWindowHeight !== window.innerHeight
     ) {
-      p.clear();
-      curWindowWidth = window.innerWidth;
-      curWindowHeight = window.innerHeight;
-      var minDim = Math.min(curWindowWidth, curWindowHeight);
-      squareSize = (2 * minDim) / 3 / boardPieces;
-      pieceSize = (squareSize * 3) / 4;
-      boardSize = boardPieces * squareSize;
-      button.position(
-        boardSize / 2 + squareSize / 4,
-        boardSize + 2 * squareSize
-      );
-      button2.position(
-        boardSize / 2 - squareSize * 2.5,
-        boardSize + 2 * squareSize
-      );
+      resizeLayout();
       p.redraw();
     }
   };
 
   p.draw = () => {
+    p.clear();
+    p.stroke("black");
+    p.square(1, 1, boardSize - 2);
+    p.noStroke();
+
     for (let x = 0; x < boardPieces; x++) {
       for (let y = 0; y < boardPieces; y++) {
         drawBoard(x, y);
@@ -308,13 +342,13 @@ let sketch = function (p) {
     for (let y = 0; y < 5; y++) {
       drawPiece(boardPieces, y, pieceKey[y][0]);
       p.fill("black");
-      p.textSize(20);
+      p.textSize(scaledText(20));
       p.text(
         pieceKey[y][1],
         (boardPieces + 1) * squareSize,
         (y + 1) * squareSize - (squareSize / 3 * 2)
       );
-      p.textSize(14);
+      p.textSize(scaledText(14));
       p.text(
         pieceKey[y][2],
         (boardPieces + 1) * squareSize,
@@ -323,25 +357,25 @@ let sketch = function (p) {
     }
 
     //Instructions
-    p.textSize(20);
+    p.textSize(scaledText(20));
       p.text(
         "Objective:",
         (boardPieces + 0.1) * squareSize,
         6 * squareSize - (squareSize / 3 * 2)
       );
-      p.textSize(18);
+      p.textSize(scaledText(18));
       p.text(
         "Shatter your opponent's Marble.",
         (boardPieces + 0.2) * squareSize,
         6 * squareSize - (squareSize / 5 * 2)
       );
-      p.textSize(20);
+      p.textSize(scaledText(20));
       p.text(
         "How:",
         (boardPieces + 0.1) * squareSize,
         6.7 * squareSize - (squareSize / 3 * 2)
       );
-      p.textSize(18);
+      p.textSize(scaledText(18));
       p.text(
         "Break opponent pieces by\njumping over them.",
         (boardPieces + 0.2) * squareSize,
@@ -412,6 +446,7 @@ let sketch = function (p) {
 
   /* AI FUNCTIONS */
 
-  const moveAI = () => makeMove(computerMove(state, aiColor));
+  const moveAI = () =>
+    makeMove(computerMove(state, aiColor, aiDifficulty, aiStyle));
 };
 new p5(sketch);
