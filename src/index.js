@@ -5,7 +5,7 @@ import { computerMove } from "./ai.js";
 
 let squareSize = 80; // 60
 let pieceSize = 60; // 45
-const boardPieces = 9;
+export const boardPieces = 9;
 let boardSize = boardPieces * squareSize;
 const pieceTypes = {
   none: 0,
@@ -38,8 +38,8 @@ for (var i = 0; i < 10; i++) {
   let theta = ((-18 + 36 * i) * Math.PI) / 180;
   var scale = i % 2 === 0 ? 2 : 5;
   kingCorners[i] = [
-    (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale,
+    Math.cos(theta) / scale,
+    Math.sin(theta) / scale,
   ];
 }
 
@@ -49,8 +49,8 @@ for (var i = 0; i < 3; i++) {
   let theta = ((30 + 120 * i) * Math.PI) / 180;
   var scale = 2;
   slateCorners[i] = [
-    (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale,
+    Math.cos(theta) / scale,
+    Math.sin(theta) / scale,
   ];
 }
 
@@ -60,8 +60,8 @@ for (var i = 0; i < 4; i++) {
   let theta = ((-90 + 90 * i) * Math.PI) / 180;
   var scale = i % 2 === 0 ? 2 : 5;
   graniteCorners[i] = [
-    (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale,
+    Math.cos(theta) / scale,
+    Math.sin(theta) / scale,
   ];
 }
 
@@ -71,8 +71,8 @@ for (var i = 0; i < 5; i++) {
   let theta = ((-90 + 72 * i) * Math.PI) / 180;
   var scale = 5;
   returnCorners[i] = [
-    (Math.cos(theta) * pieceSize) / scale,
-    (Math.sin(theta) * pieceSize) / scale,
+    Math.cos(theta) / scale,
+    Math.sin(theta) / scale,
   ];
 }
 
@@ -142,7 +142,7 @@ export function validMoves(piece, y, x, board, jump) {
     projectDiagonal(1, -1, x, y, piece, jump, valid, board);
     projectDiagonal(-1, -1, x, y, piece, jump, valid, board);
   } else if (piece === 3 || piece === 4) {
-    //king
+    //marble
     projectDiagonal(1, 1, x, y, piece, jump, valid, board);
     projectDiagonal(-1, 1, x, y, piece, jump, valid, board);
     projectDiagonal(1, -1, x, y, piece, jump, valid, board);
@@ -285,6 +285,7 @@ let sketch = function (p) {
     button2.style("font-size", "48px");
     button2.mousePressed(swapColor);
 
+    p.noLoop(); // only redraw when something changes
     reset();
   };
 
@@ -344,6 +345,7 @@ let sketch = function (p) {
     if (turn === aiColor) moveAI(allMoves(turn));
 
     updateStatus();
+    p.redraw();
   };
 
   const drawBoard = (x, y) => {
@@ -370,7 +372,6 @@ let sketch = function (p) {
       p.text(9 - y,1, (y+1) * squareSize - (squareSize / 2 - 6))
     }
     if(y === boardPieces - 1){
-      console.log(String.fromCharCode(65 + x))
       p.text(String.fromCharCode(65 + x), x * squareSize + (squareSize / 2 - 6), (y+1) * squareSize - 1)
     }
   };
@@ -409,7 +410,7 @@ let sketch = function (p) {
 
         p.beginShape();
         for (var i = 0; i < 10; i++)
-          p.vertex(kingCorners[i][0] + offsetX, kingCorners[i][1] + offsetY);
+          p.vertex(kingCorners[i][0] * pieceSize + offsetX, kingCorners[i][1] * pieceSize + offsetY);
         p.endShape(p.CLOSE);
       }
 
@@ -421,7 +422,7 @@ let sketch = function (p) {
 
         p.beginShape();
         for (var i = 0; i < 3; i++)
-          p.vertex(slateCorners[i][0] + offsetX, slateCorners[i][1] + offsetY);
+          p.vertex(slateCorners[i][0] * pieceSize + offsetX, slateCorners[i][1] * pieceSize + offsetY);
         p.endShape(p.CLOSE);
       }
 
@@ -434,8 +435,8 @@ let sketch = function (p) {
         p.beginShape();
         for (var i = 0; i < 4; i++)
           p.vertex(
-            graniteCorners[i][0] + offsetX,
-            graniteCorners[i][1] + offsetY
+            graniteCorners[i][0] * pieceSize + offsetX,
+            graniteCorners[i][1] * pieceSize + offsetY
           );
         p.endShape(p.CLOSE);
       }
@@ -449,8 +450,8 @@ let sketch = function (p) {
         p.beginShape();
         for (var i = 0; i < 5; i++)
           p.vertex(
-            returnCorners[i][0] + offsetX,
-            returnCorners[i][1] + offsetY
+            returnCorners[i][0] * pieceSize + offsetX,
+            returnCorners[i][1] * pieceSize + offsetY
           );
         p.endShape(p.CLOSE);
       }
@@ -471,7 +472,7 @@ let sketch = function (p) {
     document.getElementById("status").innerHTML = status;
   };
 
-  p.draw = () => {
+  p.windowResized = () => {
     if (
       curWindowWidth !== window.innerWidth ||
       curWindowHeight !== window.innerHeight
@@ -491,8 +492,11 @@ let sketch = function (p) {
         boardSize / 2 - squareSize * 2.5,
         boardSize + 2 * squareSize
       );
+      p.redraw();
     }
+  };
 
+  p.draw = () => {
     for (let x = 0; x < boardPieces; x++) {
       for (let y = 0; y < boardPieces; y++) {
         drawBoard(x, y);
@@ -585,6 +589,7 @@ let sketch = function (p) {
     }
 
     updateStatus();
+    p.redraw();
   };
 
   const movePiece = (fromX, fromY, toX, toY) => {
@@ -606,6 +611,7 @@ let sketch = function (p) {
     if (multijump) {
       selected = [toX, toY];
       if (turn === aiColor) moveAI(convert(toX, toY, validList));
+      p.redraw();
       return;
     }
 
@@ -615,11 +621,15 @@ let sketch = function (p) {
     turn = changeTurn(turn);
     // check for win/lose/draw
     let gameState = getGameState();
-    if (gameState !== 0) return;
+    if (gameState !== 0) {
+      p.redraw();
+      return;
+    }
 
-    p.draw();
     if (turn === aiColor) setTimeout(() => moveAI(allMoves(turn)), 1);
     selected = null;
+    p.redraw();
+    updateStatus();
   };
   const updateBoard = (fromX, fromY, toX, toY) => {
     //removes old piece

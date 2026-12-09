@@ -4,6 +4,7 @@ import {
   normalize,
   print_board,
   isMultiJump,
+  boardPieces,
 } from "./index.js";
 
 var depth = 3;
@@ -84,7 +85,6 @@ export function computerMove(validMoves, copyBoard, color) {
   return move;
 }
 
-var boardPieces = 8;
 function extractColor(color, board) {
   let list = [];
   for (let i = 0; i < boardPieces; i++) {
@@ -336,9 +336,17 @@ function updateBoard(fromY, fromX, toY, toX, oldboard) {
   //removes old piece
   let piece = board[fromY][fromX];
   board[fromY][fromX] = pieceTypes.none;
-  //checks for promotions
-  if ((toY === boardPieces - 1 || toY === 0) && piece < 3) {
-    board[toY][toX] = piece + 2;
+  //checks for promotions (must mirror updateBoard in index.js)
+  const lastRow = toY === boardPieces - 1 || toY === 0;
+  if (lastRow && (piece < 3 || piece > 8)) {
+    // Basalt falls (+8) / Fallen Basalt returns (-8), placed beside the
+    // landing square; if neither side is free the piece is lost.
+    const newPiece = piece < 3 ? piece + 8 : piece - 8;
+    if (toX + 1 < boardPieces && board[toY][toX + 1] === 0) {
+      board[toY][toX + 1] = newPiece;
+    } else if (toX - 1 >= 0 && board[toY][toX - 1] === 0) {
+      board[toY][toX - 1] = newPiece;
+    }
   } else {
     board[toY][toX] = piece;
   }
