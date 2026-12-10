@@ -10,6 +10,19 @@
       #history-list td:first-child { width: 1%; padding-left: 0; color: #777; text-align: right; }
       #history-list td:nth-child(2) { background: #f6d5d5; }
       #history-list td:nth-child(3) { background: #d9d9d9; }
+      #preferences { flex-shrink: 0; font-family: Bodoni; box-sizing: border-box; }
+      #preferences summary { cursor: pointer; text-align: center; }
+      #preferences p { margin: 0.4em 0; }
+      #preferences-table { border-collapse: collapse; margin: 0 auto; }
+      #preferences-table td { padding: 0.1em 0.3em; text-align: center; }
+      #preferences-table thead td, #preferences-table .subhead td { font-weight: bold; }
+      #preferences-table tbody td:first-child { text-align: left; }
+      /* Red AI's columns light red, Black AI's gray, as in the move list */
+      #preferences-table td.red { background: #f6d5d5; }
+      #preferences-table td.black { background: #d9d9d9; }
+      #preferences-table select { width: 100%; font: inherit; }
+      #preferences-table input { width: 4em; font: inherit; }
+      #preferences button { font: inherit; display: block; margin: 0.4em auto 0; }
     </style>
   </head>
 
@@ -27,7 +40,24 @@
         <div id="history-list" style="overflow: auto; flex: 1;"></div>
       </div>
     </div>
-    <div id="controls" style="display: flex; flex-wrap: wrap; justify-content: center;"></div>
+    <!-- Controls under the board; AI preferences beside them, under the piece
+         key and move list -->
+    <div style="display: flex; align-items: flex-start;">
+      <div id="controls" style="flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: center;"></div>
+      <!-- AI preferences (see DEFAULT_PREFERENCES in src/ai.js), sized in resizeLayout() -->
+      <details id="preferences">
+        <summary>AI preferences</summary>
+        <p>
+          Each AI's difficulty and play style, and how it treats each piece.
+          <b>Value</b>: how much the AI cares about keeping that piece and
+          breaking the opponent's (a Basalt is 4). <b>Likes</b>: a bonus for
+          moving that piece, or a penalty if negative; at 2, the AI picks a
+          move with that piece over one scoring up to 2 more.
+        </p>
+        <table id="preferences-table"></table>
+        <button id="preferences-defaults" type="button">Restore defaults</button>
+      </details>
+    </div>
     <script type="module" src="src/index.js"></script>
   </body>
 </html>

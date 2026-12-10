@@ -5,6 +5,8 @@ import {
   DEFAULT_DIFFICULTY,
   STYLES,
   DEFAULT_STYLE,
+  PIECE_KINDS,
+  DEFAULT_PREFERENCES,
 } from "./ai.js";
 import {
   BOARD_SIZE,
@@ -15,7 +17,9 @@ import {
   newGame,
   applyMove,
   gameResult,
+  drawReason,
   targetsFrom,
+  DRAW_AFTER,
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
 
@@ -43,8 +47,146 @@ const AI_DELAYS = {
 let playerMode = "twoPlayer";
 let aiDelay = 1000;
 let aiTimer = null; // pending AI move, cancelled on reset
-let aiDifficulty = DEFAULT_DIFFICULTY;
-let aiStyle = DEFAULT_STYLE;
+// Each AI player's difficulty, style, piece values and likes (see
+// DEFAULT_PREFERENCES in ai.js), edited in the "AI preferences" table and
+// kept between visits
+const PREFERENCES_KEY = "stenfeld-ai-preferences";
+const defaultPreferences = () => ({
+  difficulty: DEFAULT_DIFFICULTY,
+  style: DEFAULT_STYLE,
+  ...structuredClone(DEFAULT_PREFERENCES),
+});
+const preferences = loadPreferences();
+
+function loadPreferences() {
+  const prefs = {
+    [pieceTypes.red]: defaultPreferences(),
+    [pieceTypes.black]: defaultPreferences(),
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY));
+    for (const color of [pieceTypes.red, pieceTypes.black]) {
+      const { difficulty, style } = saved?.[color] ?? {};
+      if (Object.hasOwn(DIFFICULTIES, difficulty)) {
+        prefs[color].difficulty = difficulty;
+      }
+      if (Object.hasOwn(STYLES, style)) prefs[color].style = style;
+      for (const field of ["value", "likes"]) {
+        for (const kind of Object.keys(PIECE_KINDS)) {
+          const n = saved?.[color]?.[field]?.[kind];
+          if (Number.isFinite(n)) prefs[color][field][kind] = n;
+        }
+      }
+    }
+  } catch {
+    // nothing saved, or it can't be read: keep the defaults
+  }
+  return prefs;
+}
+
+const savePreferences = () => {
+  try {
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+  } catch {
+    // storage unavailable: the preferences still apply until the page closes
+  }
+};
+
+// The preferences table, with a column pair for the Red AI and the Black
+// AI: a difficulty and a style dropdown, then a Value and a Likes number
+// input for each piece kind. Cells are coloured by side (red / black class).
+function buildPreferencesTable() {
+  const table = document.getElementById("preferences-table");
+  const sides = [
+    [pieceTypes.red, "Red AI", "red"],
+    [pieceTypes.black, "Black AI", "black"],
+  ];
+  const sideCell = (row, sideClass, span = 1) => {
+    const cell = row.insertCell();
+    cell.className = sideClass;
+    cell.colSpan = span;
+    return cell;
+  };
+
+  const head = table.createTHead();
+  const top = head.insertRow();
+  top.insertCell();
+  for (const [, label, sideClass] of sides) {
+    sideCell(top, sideClass, 2).textContent = label;
+  }
+
+  // Difficulty and style
+  const body = table.createTBody();
+  const dropdowns = [
+    ["difficulty", "Difficulty", DIFFICULTIES],
+    ["style", "Style", STYLES],
+  ];
+  for (const [field, name, choices] of dropdowns) {
+    const row = body.insertRow();
+    row.insertCell().textContent = name;
+    for (const [color, , sideClass] of sides) {
+      const select = document.createElement("select");
+      for (const [key, { label }] of Object.entries(choices)) {
+        select.add(new Option(label, key));
+      }
+      select.dataset.color = color;
+      select.dataset.field = field;
+      select.value = preferences[color][field];
+      select.addEventListener("change", () => {
+        preferences[color][field] = select.value;
+        savePreferences();
+      });
+      sideCell(row, sideClass, 2).append(select);
+    }
+  }
+
+  const sub = body.insertRow();
+  sub.className = "subhead";
+  sub.insertCell().textContent = "Piece";
+  for (const [, , sideClass] of sides) {
+    sideCell(sub, sideClass).textContent = "Value";
+    sideCell(sub, sideClass).textContent = "Likes";
+  }
+
+  for (const [kind, name] of Object.entries(PIECE_KINDS)) {
+    const row = body.insertRow();
+    row.insertCell().textContent = name;
+    for (const [color, , sideClass] of sides) {
+      for (const field of ["value", "likes"]) {
+        const input = document.createElement("input");
+        input.type = "number";
+        input.step = field === "value" ? "1" : "0.5";
+        if (field === "value") input.min = "0";
+        input.dataset.color = color;
+        input.dataset.field = field;
+        input.dataset.kind = kind;
+        input.value = preferences[color][field][kind];
+        input.addEventListener("change", () => {
+          const n = Number(input.value);
+          if (input.value === "" || !Number.isFinite(n)) {
+            input.value = preferences[color][field][kind]; // undo bad input
+            return;
+          }
+          preferences[color][field][kind] = n;
+          savePreferences();
+        });
+        sideCell(row, sideClass).append(input);
+      }
+    }
+  }
+
+  document.getElementById("preferences-defaults").addEventListener("click", () => {
+    for (const color of [pieceTypes.red, pieceTypes.black]) {
+      preferences[color] = defaultPreferences();
+    }
+    for (const control of table.querySelectorAll("input, select")) {
+      const { color, field, kind } = control.dataset;
+      const value = preferences[color][field];
+      control.value = kind ? value[kind] : value;
+    }
+    savePreferences();
+  });
+}
 
 let state; // game state from rules.js: board, turn, capture chain, draw count
 let history = []; // notation of each finished turn, Red's first
@@ -54,9 +196,7 @@ let validList; // [y, x] squares the selected piece can move to
 let button;
 let playersSelect;
 let delaySelect;
-let difficultySelect;
 let sidePanel = null; // off-screen buffer: piece key and instructions
-let styleSelect;
 const kingCorners = new Array(10);
 
 for (var i = 0; i < 10; i++) {
@@ -129,26 +269,6 @@ let sketch = function (p) {
     });
     playersSelect.attribute("title", "Players");
 
-    difficultySelect = p.createSelect().parent("controls");
-    for (const [key, { label }] of Object.entries(DIFFICULTIES)) {
-      difficultySelect.option(label, key);
-    }
-    difficultySelect.selected(aiDifficulty);
-    difficultySelect.changed(() => {
-      aiDifficulty = difficultySelect.value();
-    });
-    difficultySelect.attribute("title", "AI difficulty");
-
-    styleSelect = p.createSelect().parent("controls");
-    for (const [key, { label }] of Object.entries(STYLES)) {
-      styleSelect.option(label, key);
-    }
-    styleSelect.selected(aiStyle);
-    styleSelect.changed(() => {
-      aiStyle = styleSelect.value();
-    });
-    styleSelect.attribute("title", "AI play style");
-
     delaySelect = p.createSelect().parent("controls");
     for (const [ms, label] of Object.entries(AI_DELAYS)) {
       delaySelect.option(label, ms);
@@ -162,6 +282,8 @@ let sketch = function (p) {
     button = p.createButton("Reset").parent("controls");
     button.mousePressed(reset);
 
+    buildPreferencesTable();
+
     for (const control of allControls()) {
       control.style("font-family", "Bodoni");
     }
@@ -173,8 +295,6 @@ let sketch = function (p) {
 
   const allControls = () => [
     playersSelect,
-    difficultySelect,
-    styleSelect,
     delaySelect,
     button,
   ];
@@ -203,12 +323,19 @@ let sketch = function (p) {
     document.getElementById("history-title").style.fontSize = `${scaledText(20)}px`;
     document.getElementById("history-list").style.fontSize = `${scaledText(15)}px`;
 
-    // Controls centred under the 9-square board, 2.5 squares wide each: three
-    // fit per row (7.8 squares with gaps), so they wrap onto two rows
+    // Controls centred under the 9-square board, 2.5 squares wide each: all
+    // three (Players, delay, Reset) fit on one row (7.8 squares with gaps)
     const controls = document.getElementById("controls");
     controls.style.width = `${boardSize}px`;
     controls.style.gap = `${squareSize * 0.15}px`;
     controls.style.marginTop = `${squareSize / 4}px`;
+    // Piece preferences, right of the controls: under the piece key and
+    // move list, and as wide as both
+    const prefsPanel = document.getElementById("preferences");
+    prefsPanel.style.width = `${squareSize * (3.5 + historyPanelSize)}px`;
+    prefsPanel.style.marginTop = `${squareSize / 4}px`;
+    prefsPanel.style.fontSize = `${scaledText(16)}px`;
+
     for (const control of allControls()) {
       control.size(squareSize * 2.5, squareSize * 0.8);
       control.style("font-size", `${squareSize * 0.4}px`);
@@ -346,13 +473,18 @@ let sketch = function (p) {
     g.noStroke();
   };
 
+  const drawText = () =>
+    drawReason(state) === "repetition"
+      ? "same position three times"
+      : `${DRAW_AFTER} moves without a piece broken`;
+
   const updateStatus = () => {
     let status;
     const result = gameResult(state);
     if (result !== RESULT.playing) {
       if (result === RESULT.redWins) status = "Red Wins!";
       else if (result === RESULT.blackWins) status = "Black Wins";
-      else if (result === RESULT.draw) status = "Draw Game";
+      else if (result === RESULT.draw) status = `Draw: ${drawText()}`;
     } else {
       const player = state.turn === pieceTypes.red ? "Red" : "Black";
       if (state.placeFrom) {
@@ -580,7 +712,7 @@ let sketch = function (p) {
       const line = document.createElement("div");
       line.textContent =
         result === RESULT.draw
-          ? "Draw"
+          ? `Draw (${drawText()})`
           : result === RESULT.redWins
           ? "Red wins"
           : "Black wins";
@@ -602,7 +734,10 @@ let sketch = function (p) {
     if (!isAITurn() || gameResult(state) !== RESULT.playing) return;
     aiTimer = setTimeout(() => {
       aiTimer = null;
-      makeMove(computerMove(state, state.turn, aiDifficulty, aiStyle));
+      const { difficulty, style, ...pieces } = preferences[state.turn];
+      makeMove(
+        computerMove(state, state.turn, difficulty, style, Math.random, pieces)
+      );
     }, aiDelay);
   };
 };

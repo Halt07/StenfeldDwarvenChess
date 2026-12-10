@@ -1,0 +1,65 @@
+Openings
+
+  Expert is the most consistent: it used only 7 different first moves in 100 games. Its main
+  lines:
+
+  ┌────────────────────────┬───────────┬───────────────────────────┐
+  │    Red's first move    │ How often │   Black's usual replies   │
+  ├────────────────────────┼───────────┼───────────────────────────┤
+  │ B C3-B4                │ 40%       │ B G7-H6, B C7-B6, M E9-E8 │
+  ├────────────────────────┼───────────┼───────────────────────────┤
+  │ B G3-H4 (mirror image) │ 36%       │ B G7-H6, B C7-B6, M E9-E8 │
+  ├────────────────────────┼───────────┼───────────────────────────┤
+  │ M E1-E2                │ 20%       │ B G7-H6, B C7-B6          │
+  └────────────────────────┴───────────┴───────────────────────────┘
+
+  These ideas recur across all levels. Mirror images and both colours are counted together, and
+  percentages are of sides that played the idea within their first 10 moves:
+
+  1. Flank Step, then Slate Leap (50%): B C3-B4, then S A1~C3. Moving the C3 Basalt out of the way
+     lets the corner Slate Stenskred over the B2 Basalt into the centre. It's the most common way
+     to develop a piece, and Expert's main line is built on it: 1. B C3-B4 B G7-H6 2. S A1~C3 M
+     E9-E8 3. B E3-D4 B C7-B6.
+  2. Mirrored Flank (Black's usual reply): Black answers with its own flank step, B G7-H6 or B
+     C7-B6. That keeps the position symmetrical and prepares Black's own Slate Leap.
+  3. Marble Rise (53%): M E1-E2 early. Stepping the Marble off the back row gives it room. It's
+     either Red's first move (20% of Expert games) or Black's quiet answer M E9-E8.
+  4. Corner Granite Push (63%): G A3-A4 or G I3-I4, advancing a corner Granite along its file.
+     It's common at Medium and Hard, but 23% of sides move that Granite back within 10 moves, so
+     it's often a waiting move rather than a plan.
+
+  The first capture usually comes around turn 15, so openings are mostly about development.
+
+  Recurring plays
+
+  - Granite is the attacking piece. It does 36% of all breaking and delivers the winning shatter
+    in 48% of decisive games. It's the only piece that moves orthogonally but captures diagonally,
+    so it's hard to see coming.
+  - The Granite double strike. The most common way to finish is a Granite capture chain through a
+    defender into the Marble, written Gxx#. Here's an example from a Medium game, where Black's
+    Marble stepped to F8 at move 32:
+  34. G F5-G5   B E7-F6
+  35. G G5xE7xG9#
+    The Granite jumps the Basalt Black has just moved to F6, then the Marble on F8, in one turn.
+  - Trades are constant. 36% of captures are immediately answered by breaking the capturing piece.
+    Basalts are mostly what gets traded: 62% of broken pieces are Basalts.
+  - The Marble fights. Marbles make 22% of all breaks, and in 19% of wins one Marble breaks the
+    other. Winners moved their Marble less than losers (median 7 moves vs 10), so being chased
+    around is a bad sign.
+  - Stenskred is a positioning move, not an attack. There were 1,033 Stenskred jumps, but only 35
+    were followed by that Slate breaking a piece within two turns. It's used to reposition
+    quickly.
+  - Capture chains are real. 222 turns broke two pieces at once, and the longest chain broke 9.
+  - Crushes are rare but decisive. Only 4 crushes happened in 125 full games, and 2 of them
+    shattered a Marble and won outright.
+  - Defensive wins most often. Across decisive games, Defensive went 17–5 and Reckless 10–21, with
+    the other styles close to even.
+
+  A design finding
+
+  At Hard and Expert, most games were still going after 300 turns: 31 of 50 at Hard and 22 of 25
+  at Expert. In the last 100 turns of the Expert games:
+  - Shuffling: 39% of moves simply undo the side's previous move, such as a Granite going G D5-D6,
+    G D6-D5, over and over.
+  - No draw: the 100-move draw rarely triggers, because Basalts falling and returning (about 3–5
+    times per 100 turns) keep resetting the counter.

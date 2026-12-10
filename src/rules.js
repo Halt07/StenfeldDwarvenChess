@@ -8,16 +8,19 @@
 //   {
 //     board,            // 9x9 array of pieceTypes, board[y][x]
 //     turn,             // pieceTypes.red or pieceTypes.black: who moves next
-//     turnsSinceEvent,  // moves since the last capture, fall or return
+//     turnsSinceEvent,  // moves since a piece was last broken (capture or crush)
 //     chainFrom,        // [y, x] of a piece that must keep jumping, or null
 //     placeFrom,        // [y, x] of a piece on an end row waiting to move
 //                       // left or right (falling/returning), or null
+//     history,          // positions so far, newest first: { key, prev }
+//     repeats,          // times the current position has occurred
 //   }
 // A move is [fromY, fromX, toY, toX]. Placing a falling or returning piece is
 // a move too: [y, x, y, x + 1] or [y, x, y, x - 1].
 
 export const BOARD_SIZE = 9;
-export const DRAW_AFTER = 100; // moves without a capture, fall or return
+export const DRAW_AFTER = 100; // moves without a piece being broken (capture or crush)
+export const REPEATS_FOR_DRAW = 3; // the same position this many times is a draw
 
 export const pieceTypes = {
   none: 0,
@@ -175,6 +178,65 @@ export const targetsFrom = (state, y, x) =>
 
 /* PLAYING A MOVE */
 
+// A position: the board, whose turn it is, and any capture chain or fall
+// choice in progress (the draw count isn't part of it). Positions are
+// compared by a hash: a random number for each piece on each square, XORed
+// together (Zobrist hashing). It's kept to 53 bits, as many as a number
+// holds exactly, so two different positions practically never share a key.
+const SQUARES = BOARD_SIZE * BOARD_SIZE;
+const ZOBRIST = (() => {
+  let seed = 0x2545f491;
+  const next = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return seed >>> 0;
+  };
+  // Pieces 0-10 on each square, then the turn, chain and fall squares
+  return Array.from({ length: (SQUARES + 2) * 11 * 2 + SQUARES * 4 }, next);
+})();
+const SIDE = SQUARES * 11 * 2;
+const CHAIN = SIDE + 6; // turn keys use SIDE + 2 .. SIDE + 5
+const PLACE = CHAIN + SQUARES * 2;
+function positionKey({ board, turn, chainFrom, placeFrom }) {
+  let low = ZOBRIST[SIDE + turn * 2];
+  let high = ZOBRIST[SIDE + turn * 2 + 1];
+  for (let y = 0, i = 0; y < BOARD_SIZE; y++) {
+    const row = board[y];
+    for (let x = 0; x < BOARD_SIZE; x++, i++) {
+      if (row[x]) {
+        const k = (i * 11 + row[x]) * 2;
+        low ^= ZOBRIST[k];
+        high ^= ZOBRIST[k + 1];
+      }
+    }
+  }
+  if (chainFrom) {
+    const k = CHAIN + (chainFrom[0] * BOARD_SIZE + chainFrom[1]) * 2;
+    low ^= ZOBRIST[k];
+    high ^= ZOBRIST[k + 1];
+  }
+  if (placeFrom) {
+    const k = PLACE + (placeFrom[0] * BOARD_SIZE + placeFrom[1]) * 2;
+    low ^= ZOBRIST[k];
+    high ^= ZOBRIST[k + 1];
+  }
+  return (high >>> 11) * 0x100000000 + (low >>> 0); // 53 bits: exact in a number
+}
+
+// Adds `next` to the position history and counts how often it has occurred.
+// Once a piece is broken or lost, earlier positions can never come back, so
+// the history starts again.
+function recordPosition(prev, next, pieceGone) {
+  const key = positionKey(next);
+  const history = pieceGone ? null : prev.history ?? null;
+  let repeats = 1;
+  for (let node = history; node; node = node.prev) {
+    if (node.key === key) repeats++;
+  }
+  return { ...next, history: { key, prev: history }, repeats };
+}
+
 // Basalt reaching either end row falls (+8); a Fallen Basalt reaching either
 // end row returns (-8)
 const fallsOrReturns = (piece, toY) =>
@@ -216,31 +278,43 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
 
   // Moving a piece that fell or returned onto the chosen side square (or
   // crushing the enemy piece there); the turn ends
+  // This choice is part of the same turn, so it isn't counted as another
+  // move towards the draw; a crush breaks a piece, so it resets the count.
   if (state.placeFrom) {
+    const crush = board[toY][toX] !== pieceTypes.none;
     landBeside(board, toY, toX, piece);
-    return {
-      board,
-      turn: opponent(state.turn),
-      turnsSinceEvent: 0,
-      chainFrom: null,
-      placeFrom: null,
-    };
+    return recordPosition(
+      state,
+      {
+        board,
+        turn: opponent(state.turn),
+        turnsSinceEvent: crush ? 0 : state.turnsSinceEvent,
+        chainFrom: null,
+        placeFrom: null,
+      },
+      crush
+    );
   }
 
   // A piece reaching an end row falls or returns, moving one square left or
   // right (see fallTargets). With two options the player chooses (placeFrom:
   // the piece waits on its landing square); with one it goes there; with
-  // none the piece is lost.
+  // none the piece is lost. Only a crush resets the draw count; a plain fall
+  // or return doesn't.
   let placeFrom = null;
+  let pieceGone = false; // a piece broken or lost: no earlier position can recur
   if (fallsOrReturns(piece, toY)) {
     const sides = fallTargets(board, toY, toX, piece);
     if (sides.length === 2) {
       board[toY][toX] = piece;
       placeFrom = [toY, toX];
     } else if (sides.length === 1) {
+      if (board[toY][sides[0]] !== pieceTypes.none) turnsSinceEvent = 0;
       landBeside(board, toY, sides[0], piece);
+      pieceGone = turnsSinceEvent === 0; // crushed
+    } else {
+      pieceGone = true; // lost
     }
-    turnsSinceEvent = 0;
   } else {
     board[toY][toX] = piece;
   }
@@ -258,6 +332,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
     } else {
       if (over === marbleOf(opponent(normalize(piece)))) chainBlocked = true;
       board[overY][overX] = pieceTypes.none;
+      pieceGone = true;
     }
     turnsSinceEvent = 0;
   }
@@ -278,18 +353,23 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
     if (next.length > 0) chainFrom = [toY, toX];
   }
 
-  return {
-    board,
-    turn: chainFrom || placeFrom ? state.turn : opponent(state.turn),
-    turnsSinceEvent,
-    chainFrom,
-    placeFrom,
-  };
+  return recordPosition(
+    state,
+    {
+      board,
+      turn: chainFrom || placeFrom ? state.turn : opponent(state.turn),
+      turnsSinceEvent,
+      chainFrom,
+      placeFrom,
+    },
+    pieceGone
+  );
 }
 
 /* GAME STATE */
 
-export const newGame = () => ({
+export const newGame = () =>
+  recordPosition({}, {
   board: [
     [6, 0, 8, 0, 4, 0, 8, 0, 6],
     [0, 2, 0, 2, 0, 2, 0, 2, 0],
@@ -305,7 +385,7 @@ export const newGame = () => ({
   turnsSinceEvent: 0,
   chainFrom: null,
   placeFrom: null,
-});
+}, true);
 
 const hasMarble = (board, color) =>
   board.some((row) => row.includes(marbleOf(color)));
@@ -327,13 +407,23 @@ function hasAnyMove(state) {
 
 // RESULT.playing, RESULT.redWins, RESULT.blackWins or RESULT.draw.
 // The player to move loses if their Marble is shattered or they cannot move.
+// It's a draw after DRAW_AFTER moves without a piece being broken, or when
+// the same position occurs REPEATS_FOR_DRAW times.
 export function gameResult(state) {
-  const { board, turn, turnsSinceEvent } = state;
+  const { board, turn } = state;
   if (!hasMarble(board, turn) || !hasAnyMove(state)) {
     return opponent(turn);
   }
-  if (turnsSinceEvent >= DRAW_AFTER) return RESULT.draw;
+  if (drawReason(state)) return RESULT.draw;
   return RESULT.playing;
+}
+
+// "repetition", "no breaks" (DRAW_AFTER moves without a piece broken), or
+// null. Only meaningful once gameResult says it's a draw.
+export function drawReason(state) {
+  if (state.repeats >= REPEATS_FOR_DRAW) return "repetition";
+  if (state.turnsSinceEvent >= DRAW_AFTER) return "no breaks";
+  return null;
 }
 
 // Debug helper

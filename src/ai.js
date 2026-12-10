@@ -86,6 +86,38 @@ export const STYLES = {
   },
 };
 export const DEFAULT_STYLE = "balanced";
+
+// Piece preferences, set per AI player.
+//   value: how much the AI cares about having a piece of this kind, and about
+//          breaking the opponent's (a Basalt is worth 4)
+//   likes: bonus for moving a piece of this kind (negative: a dislike). It's
+//          added to a move's score when choosing, so with Slate at 2 the AI
+//          plays a Slate move over another move scoring up to 2 more.
+export const PIECE_KINDS = {
+  basalt: "Basalt",
+  fallen: "Fallen Basalt",
+  slate: "Slate",
+  granite: "Granite",
+  marble: "Marble",
+};
+export const DEFAULT_PREFERENCES = {
+  value: { basalt: 4, fallen: 6, slate: 5, granite: 8, marble: 100 },
+  likes: { basalt: 0, fallen: 0, slate: 0, granite: 0, marble: 0 },
+};
+
+const KIND_OF = {
+  [pieceTypes.red]: "basalt",
+  [pieceTypes.black]: "basalt",
+  [pieceTypes.redReturn]: "fallen",
+  [pieceTypes.blackReturn]: "fallen",
+  [pieceTypes.redSlate]: "slate",
+  [pieceTypes.blackSlate]: "slate",
+  [pieceTypes.redGranite]: "granite",
+  [pieceTypes.blackGranite]: "granite",
+  [pieceTypes.redMarble]: "marble",
+  [pieceTypes.blackMarble]: "marble",
+};
+export const pieceKind = (piece) => KIND_OF[piece];
 const WIN = 1000;
 const EPSILON = 1e-9;
 
@@ -98,9 +130,13 @@ export function computerMove(
   color,
   difficulty = DEFAULT_DIFFICULTY,
   styleName = DEFAULT_STYLE,
-  random = Math.random
+  random = Math.random,
+  preferences = DEFAULT_PREFERENCES
 ) {
-  const style = STYLES[styleName];
+  // The style's weights plus this player's piece values, for evaluateBoard
+  const style = { ...STYLES[styleName], values: preferences.value };
+  const { likes } = preferences;
+  const mostLiked = Math.max(...Object.values(likes));
   const { margin, blunderChance } = DIFFICULTIES[difficulty];
   const depth = Math.max(2, DIFFICULTIES[difficulty].depth + style.depthChange);
   const moves = legalMoves(state);
@@ -112,19 +148,22 @@ export function computerMove(
 
   // Search each move. Scores above alpha are exact, so setting alpha just
   // below (best - window) gives exact scores for every move within the window
-  // while still pruning the rest.
+  // while still pruning the rest. Each move's score then gets the bonus for
+  // the piece it moves (so alpha allows for the biggest bonus).
   const scored = [];
   let best = -Infinity;
   for (const move of moves) {
     const next = applyMove(state, move);
-    const value = minimax(
-      next,
-      next.turn === state.turn ? depth : depth - 1,
-      color,
-      style,
-      best - window - EPSILON,
-      Infinity
-    );
+    const liked = likes[pieceKind(state.board[move[0]][move[1]])];
+    const value =
+      minimax(
+        next,
+        next.turn === state.turn ? depth : depth - 1,
+        color,
+        style,
+        best - window - mostLiked - EPSILON,
+        Infinity
+      ) + liked;
     scored.push([move, value]);
     best = Math.max(best, value);
   }
@@ -237,29 +276,7 @@ function evaluateBoard(board, color, style) {
       const piece = board[i][j];
       if (!piece) continue;
       const sign = normalize(piece) === color ? 1 : -1;
-      let val;
-
-      switch (piece) {
-        case pieceTypes.redMarble:
-        case pieceTypes.blackMarble:
-          val = 100;
-          break;
-        case pieceTypes.redSlate:
-        case pieceTypes.blackSlate:
-          val = 5;
-          break;
-        case pieceTypes.redGranite:
-        case pieceTypes.blackGranite:
-          val = 8;
-          break;
-        case pieceTypes.redReturn:
-        case pieceTypes.blackReturn:
-          val = 6;
-          break;
-        default:
-          val = 4;
-          break;
-      }
+      let val = style.values[KIND_OF[piece]];
 
       // Bonus for mobility
       val += validMoves(board, i, j).length * 0.5;
