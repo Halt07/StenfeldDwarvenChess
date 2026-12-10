@@ -2,20 +2,18 @@
   "name": "stenfeld-chess-game",
   "version": "1.0.0",
   "description": "",
-  "main": "index.html",
+  "type": "module",
   "scripts": {
-    "start": "parcel index.html --open",
-    "build": "parcel build index.html"
+    "start": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "p5": "1.3.0",
-    "parcel-bundler": "^1.6.1"
+    "p5": "1.3.0"
   },
   "devDependencies": {
-    "@babel/core": "7.2.0"
+    "vite": "^8.4.2"
   },
-  "resolutions": {
-    "@babel/preset-env": "7.13.8"
-  },
-  "keywords": []
+  "keywords": [],
+  "packageManager": "pnpm@10.18.3"
 }

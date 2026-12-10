@@ -36,6 +36,7 @@ let validList; // [y, x] squares the selected piece can move to
 let button;
 let button2;
 let difficultySelect;
+let sidePanel = null; // off-screen buffer: piece key and instructions
 let styleSelect;
 const kingCorners = new Array(10);
 
@@ -143,6 +144,8 @@ let sketch = function (p) {
     pieceSize = (squareSize * 3) / 4;
     boardSize = boardPieces * squareSize;
     p.resizeCanvas(boardSize + squareSize * 3.5, boardSize);
+    if (sidePanel) sidePanel.remove(); // rebuilt at the new size on next draw
+    sidePanel = null;
 
     // Controls centred under the 9-square board: two dropdowns 2.5 squares
     // wide (room for "Aggressive"), two buttons 1.7 wide, 0.15 gaps = 8.85
@@ -225,21 +228,22 @@ let sketch = function (p) {
     drawPiece(x, y, piece);
   };
 
-  // Draws the given piece at the coordinates provided in relation to squareSize
-  const drawPiece = (x, y, piece) => {
+  // Draws the given piece at the coordinates provided in relation to squareSize,
+  // onto the main canvas or onto an off-screen buffer `g`
+  const drawPiece = (x, y, piece, g = p) => {
     const [selectedX, selectedY] = selected || [];
     if (selectedX === x && selectedY === y) {
-      p.stroke(0xff);
-      p.strokeWeight(5); // 3
+      g.stroke(0xff);
+      g.strokeWeight(5); // 3
     }
     if (comparePieces(pieceTypes.red, piece)) {
-      p.fill(0xff, 0x20, 0x20);
+      g.fill(0xff, 0x20, 0x20);
     } else if (comparePieces(pieceTypes.black, piece)) {
-      p.fill(0x00, 0x00, 0x00);
+      g.fill(0x00, 0x00, 0x00);
     }
     if (piece !== pieceTypes.none) {
       // regular piece
-      p.circle(
+      g.circle(
         x * squareSize + squareSize / 2,
         y * squareSize + squareSize / 2,
         pieceSize
@@ -247,59 +251,59 @@ let sketch = function (p) {
 
       // king piece
       if (piece > 2 && piece < 5) {
-        p.fill(0xff);
+        g.fill(0xff);
         let offsetX = x * squareSize + squareSize / 2;
         let offsetY = y * squareSize + squareSize / 2;
 
-        p.beginShape();
+        g.beginShape();
         for (var i = 0; i < 10; i++)
-          p.vertex(kingCorners[i][0] * pieceSize + offsetX, kingCorners[i][1] * pieceSize + offsetY);
-        p.endShape(p.CLOSE);
+          g.vertex(kingCorners[i][0] * pieceSize + offsetX, kingCorners[i][1] * pieceSize + offsetY);
+        g.endShape(p.CLOSE);
       }
 
       // slate piece
       if (piece > 4 && piece < 7) {
-        p.fill(0xff);
+        g.fill(0xff);
         let offsetX = x * squareSize + squareSize / 2;
         let offsetY = y * squareSize + squareSize / 2;
 
-        p.beginShape();
+        g.beginShape();
         for (var i = 0; i < 3; i++)
-          p.vertex(slateCorners[i][0] * pieceSize + offsetX, slateCorners[i][1] * pieceSize + offsetY);
-        p.endShape(p.CLOSE);
+          g.vertex(slateCorners[i][0] * pieceSize + offsetX, slateCorners[i][1] * pieceSize + offsetY);
+        g.endShape(p.CLOSE);
       }
 
       // granite piece
       if (piece > 6 && piece < 9) {
-        p.fill(0xff);
+        g.fill(0xff);
         let offsetX = x * squareSize + squareSize / 2;
         let offsetY = y * squareSize + squareSize / 2;
 
-        p.beginShape();
+        g.beginShape();
         for (var i = 0; i < 4; i++)
-          p.vertex(
+          g.vertex(
             graniteCorners[i][0] * pieceSize + offsetX,
             graniteCorners[i][1] * pieceSize + offsetY
           );
-        p.endShape(p.CLOSE);
+        g.endShape(p.CLOSE);
       }
 
       // return piece
       if (piece > 8) {
-        p.fill(0xff);
+        g.fill(0xff);
         let offsetX = x * squareSize + squareSize / 2;
         let offsetY = y * squareSize + squareSize / 2;
 
-        p.beginShape();
+        g.beginShape();
         for (var i = 0; i < 5; i++)
-          p.vertex(
+          g.vertex(
             returnCorners[i][0] * pieceSize + offsetX,
             returnCorners[i][1] * pieceSize + offsetY
           );
-        p.endShape(p.CLOSE);
+        g.endShape(p.CLOSE);
       }
     }
-    p.noStroke();
+    g.noStroke();
   };
 
   const updateStatus = () => {
@@ -325,6 +329,67 @@ let sketch = function (p) {
     }
   };
 
+  // Draws the piece key and instructions into a buffer the size of the side
+  // panel. It's shifted left by the board's width so the same coordinates
+  // work as on the main canvas.
+  const buildSidePanel = () => {
+    const g = p.createGraphics(squareSize * 3.5, boardSize);
+    g.translate(-boardSize, 0);
+    g.noStroke();
+
+    // Piece key
+    const pieceKey = [
+      [pieceTypes.red, "Basalt", " Move: Diagonal Forward\n Break: Diagonal Forward\n Fall: Reach end of board"],
+      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward"],
+      [pieceTypes.redSlate, "Slate", " Move: All Diagonals\n Break: All Diagonals\n Stenskred: Jump friendly piece"],
+      [pieceTypes.blackGranite, "Granite", " Move: Orthogonally\n Break: All Directions"],
+      [pieceTypes.redMarble, "Marble", " Move: All Directions\n Break: All Directions"],
+    ];
+    for (let y = 0; y < 5; y++) {
+      drawPiece(boardPieces, y, pieceKey[y][0], g);
+      g.fill("black");
+      g.textSize(scaledText(20));
+      g.text(
+        pieceKey[y][1],
+        (boardPieces + 1) * squareSize,
+        (y + 1) * squareSize - (squareSize / 3 * 2)
+      );
+      g.textSize(scaledText(14));
+      g.text(
+        pieceKey[y][2],
+        (boardPieces + 1) * squareSize,
+        (y + 1) * squareSize - (squareSize / 16 * 7)
+      );
+    }
+
+    //Instructions
+    g.textSize(scaledText(20));
+      g.text(
+        "Objective:",
+        (boardPieces + 0.1) * squareSize,
+        6 * squareSize - (squareSize / 3 * 2)
+      );
+      g.textSize(scaledText(18));
+      g.text(
+        "Shatter your opponent's Marble.",
+        (boardPieces + 0.2) * squareSize,
+        6 * squareSize - (squareSize / 5 * 2)
+      );
+      g.textSize(scaledText(20));
+      g.text(
+        "How:",
+        (boardPieces + 0.1) * squareSize,
+        6.7 * squareSize - (squareSize / 3 * 2)
+      );
+      g.textSize(scaledText(18));
+      g.text(
+        "Break opponent pieces by\njumping over them.",
+        (boardPieces + 0.2) * squareSize,
+        6.7 * squareSize - (squareSize / 5 * 2)
+      );
+    return g;
+  };
+
   p.draw = () => {
     p.clear();
     p.stroke("black");
@@ -338,56 +403,10 @@ let sketch = function (p) {
       }
     }
 
-    // Draw piece key
-    const pieceKey = [
-      [pieceTypes.red, "Basalt", " Move: Diagonal Forward\n Break: Diagonal Forward\n Fall: Reach end of board"],
-      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward"],
-      [pieceTypes.redSlate, "Slate", " Move: All Diagonals\n Break: All Diagonals\n Stenskred: Jump friendly piece"],
-      [pieceTypes.blackGranite, "Granite", " Move: Orthogonally\n Break: All Directions"],
-      [pieceTypes.redMarble, "Marble", " Move: All Directions\n Break: All Directions"],
-    ];
-    for (let y = 0; y < 5; y++) {
-      drawPiece(boardPieces, y, pieceKey[y][0]);
-      p.fill("black");
-      p.textSize(scaledText(20));
-      p.text(
-        pieceKey[y][1],
-        (boardPieces + 1) * squareSize,
-        (y + 1) * squareSize - (squareSize / 3 * 2)
-      );
-      p.textSize(scaledText(14));
-      p.text(
-        pieceKey[y][2],
-        (boardPieces + 1) * squareSize,
-        (y + 1) * squareSize - (squareSize / 16 * 7)
-      );
-    }
-
-    //Instructions
-    p.textSize(scaledText(20));
-      p.text(
-        "Objective:",
-        (boardPieces + 0.1) * squareSize,
-        6 * squareSize - (squareSize / 3 * 2)
-      );
-      p.textSize(scaledText(18));
-      p.text(
-        "Shatter your opponent's Marble.",
-        (boardPieces + 0.2) * squareSize,
-        6 * squareSize - (squareSize / 5 * 2)
-      );
-      p.textSize(scaledText(20));
-      p.text(
-        "How:",
-        (boardPieces + 0.1) * squareSize,
-        6.7 * squareSize - (squareSize / 3 * 2)
-      );
-      p.textSize(scaledText(18));
-      p.text(
-        "Break opponent pieces by\njumping over them.",
-        (boardPieces + 0.2) * squareSize,
-        6.7 * squareSize - (squareSize / 5 * 2)
-      );
+    // Piece key and instructions never change, so they're drawn once into
+    // an off-screen buffer and copied in (rebuilt after a resize)
+    if (!sidePanel) sidePanel = buildSidePanel();
+    p.image(sidePanel, boardSize, 0);
   };
 
   /* PLAYING THE GAME */

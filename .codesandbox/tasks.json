@@ -11,7 +11,7 @@
   "tasks": {
     "start": {
       "name": "start",
-      "command": "pnpm start",
+      "command": "pnpm start --host",
       "runAtStart": true,
       "preview": {
         "port": 1234
