@@ -334,8 +334,20 @@ let sketch = function (p) {
       if (result === RESULT.redWins) status = "Red Wins!";
       else if (result === RESULT.blackWins) status = "Black Wins";
       else if (result === RESULT.draw) status = "Draw Game";
-    } else if (state.turn === pieceTypes.red) status = "Red to move.";
-    else status = "Black to move.";
+    } else {
+      const player = state.turn === pieceTypes.red ? "Red" : "Black";
+      if (state.placeFrom) {
+        const [y, x] = state.placeFrom;
+        const piece = state.board[y][x];
+        const kind =
+          piece === pieceTypes.red || piece === pieceTypes.black
+            ? "fallen Basalt"
+            : "returned Basalt";
+        status = `${player}: move the ${kind} left or right.`;
+      } else {
+        status = `${player} to move.`;
+      }
+    }
 
     document.getElementById("status").innerHTML = status;
   };
@@ -438,8 +450,9 @@ let sketch = function (p) {
     if (gameResult(state) !== RESULT.playing) return;
     if (isAITurn()) return; // the AI's pieces aren't the player's to move
     if (y < 0 || y >= boardPieces || x < 0 || x >= boardPieces) return;
-    // In a capture chain the jumping piece stays selected
-    const inChain = state.chainFrom !== null;
+    // During a capture chain, or while a falling/returning piece is placed,
+    // that piece stays selected
+    const pieceLocked = (state.chainFrom || state.placeFrom) !== null;
 
     if (state.board[y][x] === pieceTypes.none) {
       //square selected is empty
@@ -449,16 +462,16 @@ let sketch = function (p) {
       if (contains(validList, [y, x])) {
         const [selectedX, selectedY] = selected;
         makeMove([selectedY, selectedX, y, x]);
-      } else if (!inChain) {
+      } else if (!pieceLocked) {
         //deselect selection
         selected = null;
         validList = [];
       }
     } else {
-      if (normalize(state.board[y][x]) === state.turn && !inChain) {
+      if (normalize(state.board[y][x]) === state.turn && !pieceLocked) {
         selected = [x, y];
         validList = targetsFrom(state, y, x);
-      } else if (!inChain) {
+      } else if (!pieceLocked) {
         selected = null;
         validList = [];
       }
@@ -473,13 +486,16 @@ let sketch = function (p) {
   const makeMove = (move) => {
     state = applyMove(state, move);
 
-    if (state.chainFrom) {
-      // Capture chain: the same piece must jump again
-      const [y, x] = state.chainFrom;
+    const pending = state.chainFrom || state.placeFrom;
+    if (pending) {
+      // Capture chain: the same piece must jump again. Fall/return: the
+      // piece must move left or right.
+      const [y, x] = pending;
       selected = [x, y];
       validList = targetsFrom(state, y, x);
       scheduleAI();
       p.redraw();
+      updateStatus();
       return;
     }
 

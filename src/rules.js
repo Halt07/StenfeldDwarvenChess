@@ -10,8 +10,11 @@
 //     turn,             // pieceTypes.red or pieceTypes.black: who moves next
 //     turnsSinceEvent,  // moves since the last capture, fall or return
 //     chainFrom,        // [y, x] of a piece that must keep jumping, or null
+//     placeFrom,        // [y, x] of a piece on an end row waiting to be
+//                       // placed left or right (falling/returning), or null
 //   }
-// A move is [fromY, fromX, toY, toX].
+// A move is [fromY, fromX, toY, toX]. Placing a falling or returning piece is
+// a move too: [y, x, y, x + 1] or [y, x, y, x - 1].
 
 export const BOARD_SIZE = 9;
 export const DRAW_AFTER = 100; // moves without a capture, fall or return
@@ -139,7 +142,11 @@ export function validMoves(
 // Every move the player to move can make. In a capture chain, only the
 // chaining piece's jumps.
 export function legalMoves(state) {
-  const { board, turn, chainFrom } = state;
+  const { board, turn, chainFrom, placeFrom } = state;
+  if (placeFrom) {
+    const [y, x] = placeFrom;
+    return sidesFree(board, y, x).map((toX) => [y, x, y, toX]);
+  }
   if (chainFrom) {
     const [y, x] = chainFrom;
     return validMoves(board, y, x, {
@@ -168,6 +175,24 @@ export const targetsFrom = (state, y, x) =>
 
 /* PLAYING A MOVE */
 
+// Basalt reaching either end row falls (+8); a Fallen Basalt reaching either
+// end row returns (-8)
+const fallsOrReturns = (piece, toY) =>
+  (toY === 0 || toY === BOARD_SIZE - 1) &&
+  (piece === pieceTypes.red ||
+    piece === pieceTypes.black ||
+    piece === pieceTypes.redReturn ||
+    piece === pieceTypes.blackReturn);
+const fallenOrReturned = (piece) =>
+  piece === pieceTypes.red || piece === pieceTypes.black ? piece + 8 : piece - 8;
+
+// Columns beside (y, x) a falling or returning piece can be placed on:
+// right first, then left
+const sidesFree = (board, y, x) =>
+  [x + 1, x - 1].filter(
+    (side) => inBounds(y, side) && board[y][side] === pieceTypes.none
+  );
+
 // Returns the state after playing `move`. Does not change `state`.
 export function applyMove(state, [fromY, fromX, toY, toX]) {
   const board = copyBoard(state.board);
@@ -175,22 +200,31 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   let turnsSinceEvent = state.turnsSinceEvent + 1;
   board[fromY][fromX] = pieceTypes.none;
 
-  // A Basalt reaching either end row falls (+8); a Fallen Basalt reaching
-  // either end row returns (-8). Either way it is placed on the free square
-  // to its right, else its left; if neither is free the piece is lost.
-  const onEndRow = toY === 0 || toY === BOARD_SIZE - 1;
-  const falls = piece === pieceTypes.red || piece === pieceTypes.black;
-  const returns =
-    piece === pieceTypes.redReturn || piece === pieceTypes.blackReturn;
-  if (onEndRow && (falls || returns)) {
-    const changed = falls ? piece + 8 : piece - 8;
-    if (inBounds(toY, toX + 1) && board[toY][toX + 1] === pieceTypes.none) {
-      board[toY][toX + 1] = changed;
-    } else if (
-      inBounds(toY, toX - 1) &&
-      board[toY][toX - 1] === pieceTypes.none
-    ) {
-      board[toY][toX - 1] = changed;
+  // Placing a piece that fell or returned: it changes type on the chosen
+  // side square and the turn ends
+  if (state.placeFrom) {
+    board[toY][toX] = fallenOrReturned(piece);
+    return {
+      board,
+      turn: opponent(state.turn),
+      turnsSinceEvent: 0,
+      chainFrom: null,
+      placeFrom: null,
+    };
+  }
+
+  // A piece reaching an end row falls or returns, moving one square left or
+  // right. With both sides free the player chooses (placeFrom: the piece
+  // waits on its landing square); with one free it goes there; with neither
+  // free the piece is lost.
+  let placeFrom = null;
+  if (fallsOrReturns(piece, toY)) {
+    const sides = sidesFree(board, toY, toX);
+    if (sides.length === 2) {
+      board[toY][toX] = piece;
+      placeFrom = [toY, toX];
+    } else if (sides.length === 1) {
+      board[toY][sides[0]] = fallenOrReturned(piece);
     }
     turnsSinceEvent = 0;
   } else {
@@ -215,10 +249,14 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   }
 
   // After a capture the same piece must keep jumping while it can. A piece
-  // that fell or returned on this jump is no longer on its landing square,
-  // so the chain ends.
+  // that falls or returns on this jump stops jumping.
   let chainFrom = null;
-  if (isJump && !chainBlocked && board[toY][toX] === piece) {
+  if (
+    isJump &&
+    !chainBlocked &&
+    !fallsOrReturns(piece, toY) &&
+    board[toY][toX] === piece
+  ) {
     const next = validMoves(board, toY, toX, {
       jumpsOnly: true,
       inCaptureChain: true,
@@ -228,9 +266,10 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
 
   return {
     board,
-    turn: chainFrom ? state.turn : opponent(state.turn),
+    turn: chainFrom || placeFrom ? state.turn : opponent(state.turn),
     turnsSinceEvent,
     chainFrom,
+    placeFrom,
   };
 }
 
@@ -251,6 +290,7 @@ export const newGame = () => ({
   turn: pieceTypes.red,
   turnsSinceEvent: 0,
   chainFrom: null,
+  placeFrom: null,
 });
 
 const hasMarble = (board, color) =>
@@ -259,8 +299,8 @@ const hasMarble = (board, color) =>
 // Whether the player to move has any legal move. Stops at the first piece
 // that can move instead of listing every move.
 function hasAnyMove(state) {
-  const { board, turn, chainFrom } = state;
-  if (chainFrom) return legalMoves(state).length > 0;
+  const { board, turn, chainFrom, placeFrom } = state;
+  if (chainFrom || placeFrom) return legalMoves(state).length > 0;
   for (let y = 0; y < BOARD_SIZE; y++) {
     for (let x = 0; x < BOARD_SIZE; x++) {
       if (normalize(board[y][x]) === turn && validMoves(board, y, x).length) {
