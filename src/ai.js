@@ -19,7 +19,7 @@ import {
 export const DIFFICULTIES = {
   easy: { label: "Easy", depth: 2, margin: 3, blunderChance: 0.4 },
   medium: { label: "Medium", depth: 3, margin: 2, blunderChance: 0.1 },
-  hard: { label: "Hard", depth: 4, margin: 1, blunderChance: 0 },
+  hard: { label: "Hard", depth: 4, margin: 1, blunderChance: 0.01 },
   expert: { label: "Expert", depth: 5, margin: 0, blunderChance: 0 },
 };
 export const DEFAULT_DIFFICULTY = "medium";
