@@ -17,6 +17,7 @@ import {
   gameResult,
   targetsFrom,
 } from "./rules.js";
+import { describeTurn } from "./moveNotation.js";
 
 /* GLOBAL VARIABLES */
 
@@ -24,6 +25,7 @@ let squareSize = 80; // 60
 let pieceSize = 60; // 45
 const boardPieces = BOARD_SIZE;
 let boardSize = boardPieces * squareSize;
+let historyPanelSize = 4.5;
 
 // Who the AI plays in each Players setting
 const PLAYER_MODES = {
@@ -45,6 +47,8 @@ let aiDifficulty = DEFAULT_DIFFICULTY;
 let aiStyle = DEFAULT_STYLE;
 
 let state; // game state from rules.js: board, turn, capture chain, draw count
+let history = []; // notation of each finished turn, Red's first
+let turnSteps = []; // { before, move, after } for the turn in progress
 let selected; // [x, y] of the selected piece
 let validList; // [y, x] squares the selected piece can move to
 let button;
@@ -180,12 +184,24 @@ let sketch = function (p) {
     curWindowWidth = window.innerWidth;
     curWindowHeight = window.innerHeight;
     const minDim = Math.min(curWindowWidth, curWindowHeight);
-    squareSize = (2 * minDim) / 3 / boardPieces;
+    // Board (9 squares) + piece key (3.5) + move list (4) must fit the width
+    squareSize = Math.min(
+      (2 * minDim) / 3 / boardPieces,
+      (curWindowWidth - 40) / (boardPieces + 3.5 + historyPanelSize)
+    );
     pieceSize = (squareSize * 3) / 4;
     boardSize = boardPieces * squareSize;
     p.resizeCanvas(boardSize + squareSize * 3.5, boardSize);
     if (sidePanel) sidePanel.remove(); // rebuilt at the new size on next draw
     sidePanel = null;
+
+    // Move list beside the piece key, as tall as the board, scrolling
+    const historyPanel = document.getElementById("history");
+    historyPanel.style.width = `${squareSize * historyPanelSize}px`;
+    historyPanel.style.height = `${boardSize}px`;
+    historyPanel.style.paddingLeft = `${squareSize * 0.15}px`;
+    document.getElementById("history-title").style.fontSize = `${scaledText(20)}px`;
+    document.getElementById("history-list").style.fontSize = `${scaledText(15)}px`;
 
     // Controls centred under the 9-square board, 2.5 squares wide each: three
     // fit per row (7.8 squares with gaps), so they wrap onto two rows
@@ -207,6 +223,9 @@ let sketch = function (p) {
     state = newGame();
     selected = null;
     validList = [];
+    history = [];
+    turnSteps = [];
+    renderHistory();
 
     scheduleAI();
 
@@ -343,7 +362,11 @@ let sketch = function (p) {
           piece === pieceTypes.red || piece === pieceTypes.black
             ? "fallen Basalt"
             : "returned Basalt";
-        status = `${player}: move the ${kind} left or right.`;
+        // Crush choice when the side squares hold enemy pieces
+        const crushing = state.board[y][x + 1] !== pieceTypes.none;
+        status = crushing
+          ? `${player}: choose which piece the ${kind} crushes.`
+          : `${player}: move the ${kind} left or right.`;
       } else {
         status = `${player} to move.`;
       }
@@ -373,7 +396,7 @@ let sketch = function (p) {
     // Piece key
     const pieceKey = [
       [pieceTypes.red, "Basalt", " Move: Diagonal Forward\n Break: Diagonal Forward\n Fall: Reach end of board"],
-      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward"],
+      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward\n Return: Reach end of board"],
       [pieceTypes.redSlate, "Slate", " Move: All Diagonals\n Break: All Diagonals\n Stenskred: Jump friendly piece"],
       [pieceTypes.blackGranite, "Granite", " Move: Orthogonally\n Break: All Directions"],
       [pieceTypes.redMarble, "Marble", " Move: All Directions\n Break: All Directions"],
@@ -420,6 +443,26 @@ let sketch = function (p) {
         (boardPieces + 0.2) * squareSize,
         6.7 * squareSize - (squareSize / 5 * 2)
       );
+      g.textSize(scaledText(20));
+      g.text(
+        "Fall & Crush:",
+        (boardPieces + 0.1) * squareSize,
+        7.6 * squareSize - (squareSize / 3 * 2)
+      );
+      g.textSize(scaledText(15));
+      g.textLeading(scaledText(18));
+      g.text(
+        "A Basalt reaching the far end\n" +
+          "steps left or right onto a free\n" +
+          "square and becomes Fallen.\n" +
+          "Fallen Basalt return the same way.\n" +
+          "Crush: if neither space is free, it\n" +
+          "lands on an enemy piece beside it,\n" +
+          "removing both your opponent's\n" +
+          "piece and your own.",
+        (boardPieces + 0.2) * squareSize,
+        7.6 * squareSize - (squareSize / 5 * 2)
+      );
     return g;
   };
 
@@ -454,15 +497,15 @@ let sketch = function (p) {
     // that piece stays selected
     const pieceLocked = (state.chainFrom || state.placeFrom) !== null;
 
-    if (state.board[y][x] === pieceTypes.none) {
+    if (selected && contains(validList, [y, x])) {
+      // a highlighted square: usually empty, or an enemy piece a falling
+      // Basalt can crush
+      const [selectedX, selectedY] = selected;
+      makeMove([selectedY, selectedX, y, x]);
+    } else if (state.board[y][x] === pieceTypes.none) {
       //square selected is empty
       if (!selected) return;
-
-      // check if selected position is located in validList
-      if (contains(validList, [y, x])) {
-        const [selectedX, selectedY] = selected;
-        makeMove([selectedY, selectedX, y, x]);
-      } else if (!pieceLocked) {
+      if (!pieceLocked) {
         //deselect selection
         selected = null;
         validList = [];
@@ -484,12 +527,21 @@ let sketch = function (p) {
   // Plays a move ([fromY, fromX, toY, toX]) and hands over to the AI if
   // it's the AI's turn next
   const makeMove = (move) => {
+    const before = state;
     state = applyMove(state, move);
+
+    // Record the turn once it's over (after any chain jumps or fall choice)
+    turnSteps.push({ before, move, after: state });
+    if (state.turn !== before.turn) {
+      history.push(describeTurn(turnSteps));
+      turnSteps = [];
+      renderHistory();
+    }
 
     const pending = state.chainFrom || state.placeFrom;
     if (pending) {
       // Capture chain: the same piece must jump again. Fall/return: the
-      // piece must move left or right.
+      // piece must move left or right (or choose a piece to crush).
       const [y, x] = pending;
       selected = [x, y];
       validList = targetsFrom(state, y, x);
@@ -504,6 +556,38 @@ let sketch = function (p) {
     scheduleAI();
     p.redraw();
     updateStatus();
+  };
+
+  // Fills the move list: one numbered row per Red/Black pair of turns, plus
+  // the result once the game is over. Keeps it scrolled to the newest move
+  // unless the player has scrolled up to read earlier ones.
+  const renderHistory = () => {
+    const list = document.getElementById("history-list");
+    const atBottom =
+      list.scrollHeight - list.scrollTop - list.clientHeight < 5;
+
+    const table = document.createElement("table");
+    for (let i = 0; i < history.length; i += 2) {
+      const row = table.insertRow();
+      row.insertCell().textContent = `${i / 2 + 1}.`;
+      row.insertCell().textContent = history[i];
+      row.insertCell().textContent = history[i + 1] ?? "";
+    }
+    list.replaceChildren(table);
+
+    const result = gameResult(state);
+    if (result !== RESULT.playing) {
+      const line = document.createElement("div");
+      line.textContent =
+        result === RESULT.draw
+          ? "Draw"
+          : result === RESULT.redWins
+          ? "Red wins"
+          : "Black wins";
+      list.append(line);
+    }
+
+    if (atBottom) list.scrollTop = list.scrollHeight;
   };
 
   /* AI FUNCTIONS */

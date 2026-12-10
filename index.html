@@ -3,12 +3,30 @@
   <head>
     <title>Stenfeld - Dwarven Chess</title>
     <meta charset="UTF-8" />
+    <style>
+      #history-list table { border-collapse: collapse; width: 100%; }
+      #history-list td { padding: 0 0.4em; white-space: nowrap; vertical-align: top; }
+      /* Turn number, then Red's move (light red) and Black's move (gray) */
+      #history-list td:first-child { width: 1%; padding-left: 0; color: #777; text-align: right; }
+      #history-list td:nth-child(2) { background: #f6d5d5; }
+      #history-list td:nth-child(3) { background: #d9d9d9; }
+    </style>
   </head>
 
   <body style="width: 1000px;">
     <h1 style="text-align: center;">Stenfeld - Dwarven Chess</h1>
     <h2 id="status">Loading Game...</h2>
-    <div id="app"></div>
+    <div style="display: flex; align-items: flex-start;">
+      <div id="app"></div>
+      <!-- Move list (notation in src/notation), sized in resizeLayout() -->
+      <div
+        id="history"
+        style="flex-shrink: 0; display: flex; flex-direction: column; box-sizing: border-box; border-left: 1px solid #999; font-family: Bodoni;"
+      >
+        <div id="history-title">Moves</div>
+        <div id="history-list" style="overflow: auto; flex: 1;"></div>
+      </div>
+    </div>
     <div id="controls" style="display: flex; flex-wrap: wrap; justify-content: center;"></div>
     <script type="module" src="src/index.js"></script>
   </body>

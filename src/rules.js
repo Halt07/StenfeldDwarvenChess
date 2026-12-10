@@ -10,8 +10,8 @@
 //     turn,             // pieceTypes.red or pieceTypes.black: who moves next
 //     turnsSinceEvent,  // moves since the last capture, fall or return
 //     chainFrom,        // [y, x] of a piece that must keep jumping, or null
-//     placeFrom,        // [y, x] of a piece on an end row waiting to be
-//                       // placed left or right (falling/returning), or null
+//     placeFrom,        // [y, x] of a piece on an end row waiting to move
+//                       // left or right (falling/returning), or null
 //   }
 // A move is [fromY, fromX, toY, toX]. Placing a falling or returning piece is
 // a move too: [y, x, y, x + 1] or [y, x, y, x - 1].
@@ -145,7 +145,7 @@ export function legalMoves(state) {
   const { board, turn, chainFrom, placeFrom } = state;
   if (placeFrom) {
     const [y, x] = placeFrom;
-    return sidesFree(board, y, x).map((toX) => [y, x, y, toX]);
+    return fallTargets(board, y, x, board[y][x]).map((toX) => [y, x, y, toX]);
   }
   if (chainFrom) {
     const [y, x] = chainFrom;
@@ -186,12 +186,26 @@ const fallsOrReturns = (piece, toY) =>
 const fallenOrReturned = (piece) =>
   piece === pieceTypes.red || piece === pieceTypes.black ? piece + 8 : piece - 8;
 
-// Columns beside (y, x) a falling or returning piece can be placed on:
-// right first, then left
-const sidesFree = (board, y, x) =>
-  [x + 1, x - 1].filter(
-    (side) => inBounds(y, side) && board[y][side] === pieceTypes.none
-  );
+// Columns beside (y, x) a falling or returning `piece` can move to, right
+// first, then left: the free side squares, or if neither is free, the sides
+// holding an enemy piece (which it crushes). Empty if both are blocked by
+// friendly pieces or the board edge.
+const fallTargets = (board, y, x, piece) => {
+  const sides = [x + 1, x - 1].filter((side) => inBounds(y, side));
+  const free = sides.filter((side) => board[y][side] === pieceTypes.none);
+  if (free.length > 0) return free;
+  return sides.filter((side) => !comparePieces(board[y][side], piece));
+};
+
+// Moves a falling or returning `piece` onto column `side` of row y. On an
+// empty square it lands as its new type; on an enemy piece it crushes it and
+// both are destroyed (crushing the Marble shatters it).
+const landBeside = (board, y, side, piece) => {
+  board[y][side] =
+    board[y][side] === pieceTypes.none
+      ? fallenOrReturned(piece)
+      : pieceTypes.none;
+};
 
 // Returns the state after playing `move`. Does not change `state`.
 export function applyMove(state, [fromY, fromX, toY, toX]) {
@@ -200,10 +214,10 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   let turnsSinceEvent = state.turnsSinceEvent + 1;
   board[fromY][fromX] = pieceTypes.none;
 
-  // Placing a piece that fell or returned: it changes type on the chosen
-  // side square and the turn ends
+  // Moving a piece that fell or returned onto the chosen side square (or
+  // crushing the enemy piece there); the turn ends
   if (state.placeFrom) {
-    board[toY][toX] = fallenOrReturned(piece);
+    landBeside(board, toY, toX, piece);
     return {
       board,
       turn: opponent(state.turn),
@@ -214,17 +228,17 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   }
 
   // A piece reaching an end row falls or returns, moving one square left or
-  // right. With both sides free the player chooses (placeFrom: the piece
-  // waits on its landing square); with one free it goes there; with neither
-  // free the piece is lost.
+  // right (see fallTargets). With two options the player chooses (placeFrom:
+  // the piece waits on its landing square); with one it goes there; with
+  // none the piece is lost.
   let placeFrom = null;
   if (fallsOrReturns(piece, toY)) {
-    const sides = sidesFree(board, toY, toX);
+    const sides = fallTargets(board, toY, toX, piece);
     if (sides.length === 2) {
       board[toY][toX] = piece;
       placeFrom = [toY, toX];
     } else if (sides.length === 1) {
-      board[toY][sides[0]] = fallenOrReturned(piece);
+      landBeside(board, toY, sides[0], piece);
     }
     turnsSinceEvent = 0;
   } else {
