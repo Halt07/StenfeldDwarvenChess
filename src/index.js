@@ -549,7 +549,7 @@ let sketch = function (p) {
     // Piece key
     const pieceKey = [
       [pieceTypes.red, "Basalt", " Move: Diagonal Forward\n Break: Diagonal Forward\n Fall: Reach end of board"],
-      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward\n Return: Reach end of board"],
+      [pieceTypes.blackReturn, "Basalt(Fallen)", " Move: Diagonal Backward\n Break: Diagonal Backward\n Rise: Reach end of board"],
       [pieceTypes.redSlate, "Slate", " Move: All Diagonals\n Break: All Diagonals\n Stenskred: Jump friendly piece"],
       [pieceTypes.blackGranite, "Granite", " Move: Orthogonally\n Break: All Directions"],
       [pieceTypes.redMarble, "Marble", " Move: All Directions\n Break: All Directions"],
@@ -608,7 +608,7 @@ let sketch = function (p) {
         "A Basalt reaching the far end\n" +
           "steps left or right onto a free\n" +
           "square and becomes Fallen.\n" +
-          "Fallen Basalt return the same way.\n" +
+          "Fallen Basalt rise the same way.\n" +
           "Crush: if neither space is free, it\n" +
           "lands on an enemy piece beside it,\n" +
           "removing both your opponent's\n" +
