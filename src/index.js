@@ -144,15 +144,22 @@ let sketch = function (p) {
     boardSize = boardPieces * squareSize;
     p.resizeCanvas(boardSize + squareSize * 3.5, boardSize);
 
-    // Four controls, each 2.5 squares wide, centred under the whole canvas
-    // (board plus side panel)
+    // Controls centred under the 9-square board: two dropdowns 2.5 squares
+    // wide (room for "Aggressive"), two buttons 1.7 wide, 0.15 gaps = 8.85
     const controls = document.getElementById("controls");
-    controls.style.width = `${p.width}px`;
-    controls.style.gap = `${squareSize / 4}px`;
+    controls.style.width = `${boardSize}px`;
+    controls.style.gap = `${squareSize * 0.15}px`;
     controls.style.marginTop = `${squareSize / 4}px`;
+    for (const select of [difficultySelect, styleSelect]) {
+      select.size(squareSize * 2.5, squareSize * 0.8);
+    }
+    for (const btn of [button2, button]) {
+      btn.size(squareSize * 1.7, squareSize * 0.8);
+    }
     for (const control of [difficultySelect, styleSelect, button2, button]) {
-      control.size(squareSize * 2.5, squareSize);
-      control.style("font-size", `${squareSize * 0.45}px`);
+      control.style("font-size", `${squareSize * 0.4}px`);
+      control.style("padding", "0 4px");
+      control.style("box-sizing", "border-box");
     }
   };
 
