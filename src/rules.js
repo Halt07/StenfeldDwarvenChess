@@ -9,6 +9,8 @@
 //     board,            // 9x9 array of pieceTypes, board[y][x]
 //     turn,             // pieceTypes.red or pieceTypes.black: who moves next
 //     turnsSinceEvent,  // moves since a piece was last broken (capture or crush)
+//     turnNumber,       // turns completed so far (a capture chain or fall
+//                       // choice is part of the turn it belongs to)
 //     chainFrom,        // [y, x] of a piece that must keep jumping, or null
 //     placeFrom,        // [y, x] of a piece on an end row waiting to move
 //                       // left or right (falling/returning), or null
@@ -289,6 +291,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
         board,
         turn: opponent(state.turn),
         turnsSinceEvent: crush ? 0 : state.turnsSinceEvent,
+        turnNumber: (state.turnNumber ?? 0) + 1,
         chainFrom: null,
         placeFrom: null,
       },
@@ -359,6 +362,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
       board,
       turn: chainFrom || placeFrom ? state.turn : opponent(state.turn),
       turnsSinceEvent,
+      turnNumber: (state.turnNumber ?? 0) + (chainFrom || placeFrom ? 0 : 1),
       chainFrom,
       placeFrom,
     },
@@ -383,6 +387,7 @@ export const newGame = () =>
   ],
   turn: pieceTypes.red,
   turnsSinceEvent: 0,
+  turnNumber: 0,
   chainFrom: null,
   placeFrom: null,
 }, true);

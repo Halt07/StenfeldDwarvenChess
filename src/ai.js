@@ -9,6 +9,7 @@ import {
   legalMoves,
   applyMove,
   gameResult,
+  newGame,
   DRAW_AFTER,
 } from "./rules.js";
 
@@ -132,27 +133,44 @@ const KIND_OF = {
   [pieceTypes.blackMarble]: "marble",
 };
 export const pieceKind = (piece) => KIND_OF[piece];
-// Once a game has gone a style's `patience` moves without a piece broken, the
-// AI gets steadily more impatient, as a player would when a game is going
-// nowhere: by DRAW_AFTER moves its weights have moved all the way to these
-// (where its own are less aggressive), and a draw is worth `drawDislike`
-// points less again. Breaking a piece resets the count and it calms down.
+// The AI gets impatient, as a player would when a game is going nowhere:
+//   - after a style's `patience` moves without a piece broken, rising to
+//     fully impatient by DRAW_AFTER (breaking a piece resets this)
+//   - as the game runs long: from LONG_GAME.start turns, fully by .full
+//     (trades don't reset this, so a trickle of them can't stall forever)
+//   - as the board empties, when hunting the Marble becomes realistic: from
+//     EMPTYING.start pieces broken, fully by .full
+// The most impatient of the three counts. Fully impatient, its weights have
+// moved all the way to these (where its own are less aggressive), it hunts
+// the enemy Marble (see evaluateBoard), and a draw is worth `drawDislike`
+// points less again.
 const IMPATIENT = {
   threatPenalty: 0.1,
   approach: 1,
   attackMarble: 25,
   guard: 0,
+  hunt: 2,
   drawDislike: 8,
 };
+const LONG_GAME = { start: 80, full: 200 };
+const EMPTYING = { start: 10, full: 18 };
+const STARTING_PIECES = newGame().board.flat().filter(Boolean).length;
+
+const rising = (value, start, full) =>
+  start >= full ? 0 : Math.min(1, Math.max(0, (value - start) / (full - start)));
 
 // How impatient the AI is, 0 (not at all) to 1 (fully)
-const impatience = (turnsSinceEvent, patience) =>
-  patience >= DRAW_AFTER
-    ? 0
-    : Math.min(
-        1,
-        Math.max(0, (turnsSinceEvent - patience) / (DRAW_AFTER - patience))
-      );
+function impatience(state, patience) {
+  let pieces = 0;
+  for (const row of state.board) {
+    for (const piece of row) if (piece) pieces++;
+  }
+  return Math.max(
+    rising(state.turnsSinceEvent, patience, DRAW_AFTER),
+    rising(state.turnNumber ?? 0, LONG_GAME.start, LONG_GAME.full),
+    rising(STARTING_PIECES - pieces, EMPTYING.start, EMPTYING.full)
+  );
+}
 
 // The style as played at this level of impatience
 function impatientStyle(style, level) {
@@ -170,6 +188,7 @@ function impatientStyle(style, level) {
       Math.max(style.attackMarble, IMPATIENT.attackMarble)
     ),
     guard: toward(style.guard, Math.min(style.guard, IMPATIENT.guard)),
+    hunt: IMPATIENT.hunt * level,
     drawDislike: style.drawDislike + IMPATIENT.drawDislike * level,
   };
 }
@@ -193,7 +212,7 @@ export function computerMove(
   // whole search) plus this player's piece values, for evaluateBoard
   const base = STYLES[styleName];
   const style = {
-    ...impatientStyle(base, impatience(state.turnsSinceEvent, base.patience)),
+    ...impatientStyle(base, impatience(state, base.patience)),
     values: preferences.value,
   };
   const { likes } = preferences;
@@ -332,6 +351,7 @@ function evaluateBoard(board, color, style) {
     score += style.attackMarble;
   }
 
+  let huntersNear = 0; // our pieces within two squares of the enemy Marble
   for (let i = 0; i < BOARD_SIZE; i++) {
     for (let j = 0; j < BOARD_SIZE; j++) {
       const piece = board[i][j];
@@ -349,6 +369,9 @@ function evaluateBoard(board, color, style) {
 
       // Positional pull: towards the enemy Marble and/or our own
       if (sign === 1 && piece !== marbleOf(color)) {
+        if (style.hunt && enemyMarble && distance(enemyMarble, i, j) <= 2) {
+          huntersNear++;
+        }
         if (style.approach && enemyMarble) {
           val += (BOARD_SIZE - 1 - distance(enemyMarble, i, j)) * style.approach;
         }
@@ -359,5 +382,33 @@ function evaluateBoard(board, color, style) {
       score += val * sign;
     }
   }
+
+  // Hunting the enemy Marble (when impatient): pieces closing in on it, and
+  // fewer squares it could step to without being breakable there
+  if (style.hunt && enemyMarble) {
+    const trapped = 8 - safeSteps(board, enemyMarble[0], enemyMarble[1], enemy);
+    score += (huntersNear + trapped) * style.hunt;
+  }
   return score;
+}
+
+// Empty squares the Marble at (y, x) could step to where it couldn't be
+// broken straight away (an edge or occupied square isn't an escape)
+function safeSteps(board, y, x, color) {
+  const marble = board[y][x];
+  let safe = 0;
+  board[y][x] = pieceTypes.none;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const ny = y + dy;
+      const nx = x + dx;
+      if ((dy === 0 && dx === 0) || ny < 0 || nx < 0) continue;
+      if (ny >= BOARD_SIZE || nx >= BOARD_SIZE || board[ny][nx]) continue;
+      board[ny][nx] = marble;
+      if (!isThreatened(board, ny, nx, color)) safe++;
+      board[ny][nx] = pieceTypes.none;
+    }
+  }
+  board[y][x] = marble; // the board is borrowed: put it back as it was
+  return safe;
 }
