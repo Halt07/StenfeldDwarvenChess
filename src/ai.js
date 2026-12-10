@@ -9,6 +9,7 @@ import {
   legalMoves,
   applyMove,
   gameResult,
+  DRAW_AFTER,
 } from "./rules.js";
 
 // Difficulty levels.
@@ -33,6 +34,9 @@ export const DEFAULT_DIFFICULTY = "medium";
 //                  below its normal choices but within mistakeRange of the
 //                  best (a Basalt is worth 4)
 //   depthChange:   added to the difficulty's search depth (thinks less ahead)
+//   patience:      moves without a piece broken before the AI gets impatient
+//                  (see IMPATIENT); the game is drawn after DRAW_AFTER
+//   drawDislike:   how much worse than an even position a draw is to it
 export const STYLES = {
   casual: {
     label: "Casual",
@@ -43,6 +47,8 @@ export const STYLES = {
     mistakeChance: 0.3,
     mistakeRange: 6,
     depthChange: 0,
+    patience: 50,
+    drawDislike: 2,
   },
   balanced: {
     label: "Balanced",
@@ -53,6 +59,8 @@ export const STYLES = {
     mistakeChance: 0,
     mistakeRange: 0,
     depthChange: 0,
+    patience: 40,
+    drawDislike: 4,
   },
   defensive: {
     label: "Defensive",
@@ -63,6 +71,8 @@ export const STYLES = {
     mistakeChance: 0,
     mistakeRange: 0,
     depthChange: 0,
+    patience: 60,
+    drawDislike: 2,
   },
   aggressive: {
     label: "Aggressive",
@@ -73,6 +83,8 @@ export const STYLES = {
     mistakeChance: 0,
     mistakeRange: 0,
     depthChange: 0,
+    patience: 20,
+    drawDislike: 8,
   },
   reckless: {
     label: "Reckless",
@@ -83,6 +95,8 @@ export const STYLES = {
     mistakeChance: 0,
     mistakeRange: 0,
     depthChange: -1,
+    patience: 0,
+    drawDislike: 12,
   },
 };
 export const DEFAULT_STYLE = "balanced";
@@ -118,6 +132,48 @@ const KIND_OF = {
   [pieceTypes.blackMarble]: "marble",
 };
 export const pieceKind = (piece) => KIND_OF[piece];
+// Once a game has gone a style's `patience` moves without a piece broken, the
+// AI gets steadily more impatient, as a player would when a game is going
+// nowhere: by DRAW_AFTER moves its weights have moved all the way to these
+// (where its own are less aggressive), and a draw is worth `drawDislike`
+// points less again. Breaking a piece resets the count and it calms down.
+const IMPATIENT = {
+  threatPenalty: 0.1,
+  approach: 1,
+  attackMarble: 25,
+  guard: 0,
+  drawDislike: 8,
+};
+
+// How impatient the AI is, 0 (not at all) to 1 (fully)
+const impatience = (turnsSinceEvent, patience) =>
+  patience >= DRAW_AFTER
+    ? 0
+    : Math.min(
+        1,
+        Math.max(0, (turnsSinceEvent - patience) / (DRAW_AFTER - patience))
+      );
+
+// The style as played at this level of impatience
+function impatientStyle(style, level) {
+  if (level === 0) return style;
+  const toward = (from, to) => from + (to - from) * level;
+  return {
+    ...style,
+    threatPenalty: toward(
+      style.threatPenalty,
+      Math.min(style.threatPenalty, IMPATIENT.threatPenalty)
+    ),
+    approach: toward(style.approach, Math.max(style.approach, IMPATIENT.approach)),
+    attackMarble: toward(
+      style.attackMarble,
+      Math.max(style.attackMarble, IMPATIENT.attackMarble)
+    ),
+    guard: toward(style.guard, Math.min(style.guard, IMPATIENT.guard)),
+    drawDislike: style.drawDislike + IMPATIENT.drawDislike * level,
+  };
+}
+
 const WIN = 1000;
 const EPSILON = 1e-9;
 
@@ -133,8 +189,13 @@ export function computerMove(
   random = Math.random,
   preferences = DEFAULT_PREFERENCES
 ) {
-  // The style's weights plus this player's piece values, for evaluateBoard
-  const style = { ...STYLES[styleName], values: preferences.value };
+  // The style's weights (adjusted for impatience, which is fixed for the
+  // whole search) plus this player's piece values, for evaluateBoard
+  const base = STYLES[styleName];
+  const style = {
+    ...impatientStyle(base, impatience(state.turnsSinceEvent, base.patience)),
+    values: preferences.value,
+  };
   const { likes } = preferences;
   const mostLiked = Math.max(...Object.values(likes));
   const { margin, blunderChance } = DIFFICULTIES[difficulty];
@@ -188,7 +249,7 @@ export function computerMove(
 function minimax(state, depth, color, style, alpha, beta) {
   const result = gameResult(state);
   if (result !== RESULT.playing) {
-    if (result === RESULT.draw) return 0;
+    if (result === RESULT.draw) return -style.drawDislike;
     return result === color ? WIN : -WIN;
   }
   if (depth <= 1) return evaluateBoard(state.board, color, style);

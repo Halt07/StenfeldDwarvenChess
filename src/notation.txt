@@ -34,7 +34,7 @@ B D8-E9^F9    B! C2-B1^C1
 Marmorknus(Shattered Crush):
 B D8-E9^F9#    B! C2-B1^C1#
 
-Breaking, then Faldet or Crush:
+Breaking, then Faldet or Knusfald:
 B C7xE9!F9    B C7xE9^F9
 
 Lost Basalt(Faldet with no free square or enemy piece beside it):
