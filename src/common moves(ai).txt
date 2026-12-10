@@ -130,7 +130,7 @@ Openings
       M E6xG8#.
 
 
-  Expert with impatience and draw dislike
+  Expert with impatience and draw dislike added
 
   224 games, 400-turn cap: Defensive vs Defensive and Balanced vs Balanced, 16 per preference
   setting each, compared with the same matchups before the change.
@@ -154,7 +154,7 @@ Openings
     deeper than the AI searches (see the "PROJECT END GAME" note in ai.js).
 
 
-  Expert with the Marble hunt and long-game impatience
+  Expert with the Marble hunt and long-game impatience added
 
   224 games, 800-turn cap (Defensive vs Defensive and Balanced vs Balanced, 16 per preference
   setting each). Impatience now also builds with game length (from turn 150, fully by 300) and as
