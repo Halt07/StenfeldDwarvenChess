@@ -25,8 +25,22 @@ let pieceSize = 60; // 45
 const boardPieces = BOARD_SIZE;
 let boardSize = boardPieces * squareSize;
 
-// var aiColor = pieceTypes.black; // set AI to black pieces
-let aiColor = pieceTypes.none; // disable AI
+// Who the AI plays in each Players setting
+const PLAYER_MODES = {
+  twoPlayer: { label: "2 Players", ai: [] },
+  onePlayer: { label: "1 Player", ai: [pieceTypes.black] },
+  aiVsAi: { label: "AI vs AI", ai: [pieceTypes.red, pieceTypes.black] },
+};
+// Pause before each AI move (and each jump of a capture chain), in ms
+const AI_DELAYS = {
+  0: "No delay",
+  500: "0.5s delay",
+  1000: "1s delay",
+  2000: "2s delay",
+};
+let playerMode = "twoPlayer";
+let aiDelay = 1000;
+let aiTimer = null; // pending AI move, cancelled on reset
 let aiDifficulty = DEFAULT_DIFFICULTY;
 let aiStyle = DEFAULT_STYLE;
 
@@ -34,7 +48,8 @@ let state; // game state from rules.js: board, turn, capture chain, draw count
 let selected; // [x, y] of the selected piece
 let validList; // [y, x] squares the selected piece can move to
 let button;
-let button2;
+let playersSelect;
+let delaySelect;
 let difficultySelect;
 let sidePanel = null; // off-screen buffer: piece key and instructions
 let styleSelect;
@@ -98,7 +113,18 @@ let sketch = function (p) {
   p.setup = () => {
     p.createCanvas(1, 1).parent("app"); // sized in resizeLayout()
 
-    // Controls row under the board: difficulty, style, AI on/off, reset
+    // Controls under the board: players, difficulty, style / delay, reset
+    playersSelect = p.createSelect().parent("controls");
+    for (const [key, { label }] of Object.entries(PLAYER_MODES)) {
+      playersSelect.option(label, key);
+    }
+    playersSelect.selected(playerMode);
+    playersSelect.changed(() => {
+      playerMode = playersSelect.value();
+      reset();
+    });
+    playersSelect.attribute("title", "Players");
+
     difficultySelect = p.createSelect().parent("controls");
     for (const [key, { label }] of Object.entries(DIFFICULTIES)) {
       difficultySelect.option(label, key);
@@ -119,14 +145,20 @@ let sketch = function (p) {
     });
     styleSelect.attribute("title", "AI play style");
 
-    button2 = p.createButton("AI Off").parent("controls");
-    button2.style("background-color", "crimson");
-    button2.mousePressed(swapColor);
+    delaySelect = p.createSelect().parent("controls");
+    for (const [ms, label] of Object.entries(AI_DELAYS)) {
+      delaySelect.option(label, ms);
+    }
+    delaySelect.selected(String(aiDelay));
+    delaySelect.changed(() => {
+      aiDelay = Number(delaySelect.value());
+    });
+    delaySelect.attribute("title", "Pause before each AI move");
 
     button = p.createButton("Reset").parent("controls");
     button.mousePressed(reset);
 
-    for (const control of [difficultySelect, styleSelect, button2, button]) {
+    for (const control of allControls()) {
       control.style("font-family", "Bodoni");
     }
 
@@ -134,6 +166,14 @@ let sketch = function (p) {
     resizeLayout();
     reset();
   };
+
+  const allControls = () => [
+    playersSelect,
+    difficultySelect,
+    styleSelect,
+    delaySelect,
+    button,
+  ];
 
   // Sizes the board, canvas and controls to fit the window
   const resizeLayout = () => {
@@ -147,37 +187,18 @@ let sketch = function (p) {
     if (sidePanel) sidePanel.remove(); // rebuilt at the new size on next draw
     sidePanel = null;
 
-    // Controls centred under the 9-square board: two dropdowns 2.5 squares
-    // wide (room for "Aggressive"), two buttons 1.7 wide, 0.15 gaps = 8.85
+    // Controls centred under the 9-square board, 2.5 squares wide each: three
+    // fit per row (7.8 squares with gaps), so they wrap onto two rows
     const controls = document.getElementById("controls");
     controls.style.width = `${boardSize}px`;
     controls.style.gap = `${squareSize * 0.15}px`;
     controls.style.marginTop = `${squareSize / 4}px`;
-    for (const select of [difficultySelect, styleSelect]) {
-      select.size(squareSize * 2.5, squareSize * 0.8);
-    }
-    for (const btn of [button2, button]) {
-      btn.size(squareSize * 1.7, squareSize * 0.8);
-    }
-    for (const control of [difficultySelect, styleSelect, button2, button]) {
+    for (const control of allControls()) {
+      control.size(squareSize * 2.5, squareSize * 0.8);
       control.style("font-size", `${squareSize * 0.4}px`);
       control.style("padding", "0 4px");
       control.style("box-sizing", "border-box");
     }
-  };
-
-  const swapColor = () => {
-    console.log("Swapping AI mode");
-    if (aiColor === pieceTypes.black) {
-      button2.html("AI Off");
-      button2.style("background-color", "crimson");
-      aiColor = pieceTypes.none;
-    } else {
-      button2.html("AI On");
-      button2.style("background-color", "chartreuse");
-      aiColor = pieceTypes.black;
-    }
-    reset();
   };
 
   const reset = () => {
@@ -187,7 +208,7 @@ let sketch = function (p) {
     selected = null;
     validList = [];
 
-    if (state.turn === aiColor) moveAI();
+    scheduleAI();
 
     updateStatus();
     p.redraw();
@@ -415,6 +436,7 @@ let sketch = function (p) {
     const x = p.floor(p.mouseX / squareSize);
     const y = p.floor(p.mouseY / squareSize);
     if (gameResult(state) !== RESULT.playing) return;
+    if (isAITurn()) return; // the AI's pieces aren't the player's to move
     if (y < 0 || y >= boardPieces || x < 0 || x >= boardPieces) return;
     // In a capture chain the jumping piece stays selected
     const inChain = state.chainFrom !== null;
@@ -456,23 +478,32 @@ let sketch = function (p) {
       const [y, x] = state.chainFrom;
       selected = [x, y];
       validList = targetsFrom(state, y, x);
-      if (state.turn === aiColor) moveAI();
+      scheduleAI();
       p.redraw();
       return;
     }
 
     selected = null;
     validList = [];
-    if (gameResult(state) === RESULT.playing && state.turn === aiColor) {
-      setTimeout(moveAI, 1);
-    }
+    scheduleAI();
     p.redraw();
     updateStatus();
   };
 
   /* AI FUNCTIONS */
 
-  const moveAI = () =>
-    makeMove(computerMove(state, aiColor, aiDifficulty, aiStyle));
+  const isAITurn = () => PLAYER_MODES[playerMode].ai.includes(state.turn);
+
+  // If the AI is to move, plays its move after the chosen delay. Any move
+  // still waiting from before is cancelled (e.g. after a reset).
+  const scheduleAI = () => {
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    if (!isAITurn() || gameResult(state) !== RESULT.playing) return;
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      makeMove(computerMove(state, state.turn, aiDifficulty, aiStyle));
+    }, aiDelay);
+  };
 };
 new p5(sketch);

@@ -256,11 +256,26 @@ export const newGame = () => ({
 const hasMarble = (board, color) =>
   board.some((row) => row.includes(marbleOf(color)));
 
+// Whether the player to move has any legal move. Stops at the first piece
+// that can move instead of listing every move.
+function hasAnyMove(state) {
+  const { board, turn, chainFrom } = state;
+  if (chainFrom) return legalMoves(state).length > 0;
+  for (let y = 0; y < BOARD_SIZE; y++) {
+    for (let x = 0; x < BOARD_SIZE; x++) {
+      if (normalize(board[y][x]) === turn && validMoves(board, y, x).length) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 // RESULT.playing, RESULT.redWins, RESULT.blackWins or RESULT.draw.
 // The player to move loses if their Marble is shattered or they cannot move.
 export function gameResult(state) {
   const { board, turn, turnsSinceEvent } = state;
-  if (!hasMarble(board, turn) || legalMoves(state).length === 0) {
+  if (!hasMarble(board, turn) || !hasAnyMove(state)) {
     return opponent(turn);
   }
   if (turnsSinceEvent >= DRAW_AFTER) return RESULT.draw;

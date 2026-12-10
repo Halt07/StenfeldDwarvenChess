@@ -89,11 +89,7 @@ export const DEFAULT_STYLE = "balanced";
 const WIN = 1000;
 const EPSILON = 1e-9;
 
-//TO DO: ADD MULTIJUMP
-//PROJECT END GAME
-//FIX STRUCTURE TO ANALYZE PIECES, NOT THE WHOLE BOARD
-//OPTIMIZE
-//console.log = function () {};
+//TO DO: PROJECT END GAME
 
 // Picks a move for `color` in `state` using minimax with alpha-beta
 // pruning. Continuing a capture chain doesn't use up search depth.

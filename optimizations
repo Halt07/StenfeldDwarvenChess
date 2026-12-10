@@ -8,7 +8,7 @@ The optimization list. These are my original suggestions; ✅ marks the ones tha
   - ✅ Remove dead code (redList, blackList, the commented-out allMoves)
   - ✅ Page title and package name; resize dividing by 8 instead of 9
   - ⬜ Replace the JSON.stringify-based contains() in drawing and clicks with a simple array check
-  - ⬜ Draw the static piece key and instructions once into an off-screen buffer
+  - ✅ Draw the static piece key and instructions once into an off-screen buffer
     (p.createGraphics()) instead of on every redraw
   - ⬜ AI speed:
     - Make the leaf scoring cheaper: evaluateBoard currently calls validMoves and isThreatened for
@@ -18,7 +18,7 @@ The optimization list. These are my original suggestions; ✅ marks the ones tha
       Int8Array(81).
   - ⬜ Run the AI in a Web Worker so the page doesn't freeze while it thinks, possibly with a time
     limit instead of a fixed depth. This is what would make depth 6 usable.
-  - ⬜ Tooling: Parcel 1 is deprecated, and Babel 7.2 and p5 1.3.0 are old. Moving to Vite or
+  - ✅ Tooling: Parcel 1 is deprecated, and Babel 7.2 and p5 1.3.0 are old. Moving to Vite or
     Parcel 2 is the suggestion.
   - ⬜ Add the old-vs-new rules comparison test to the project as pnpm test
-  - ⬜ Remove the stale TODO comments at the top of ai.js
+  - ✅ Remove the stale TODO comments at the top of ai.js
