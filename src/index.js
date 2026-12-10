@@ -186,6 +186,26 @@ function buildPreferencesTable() {
     }
     savePreferences();
   });
+  updatePreferencesEnabled();
+}
+
+// Greys out and disables the columns of a side the AI isn't playing (Red in
+// 1 Player mode, both sides with 2 Players)
+function updatePreferencesEnabled() {
+  const aiColors = PLAYER_MODES[playerMode].ai;
+  const table = document.getElementById("preferences-table");
+  for (const [sideClass, color] of [
+    ["red", pieceTypes.red],
+    ["black", pieceTypes.black],
+  ]) {
+    const off = !aiColors.includes(color);
+    for (const cell of table.querySelectorAll(`td.${sideClass}`)) {
+      cell.classList.toggle("off", off);
+      for (const control of cell.querySelectorAll("input, select")) {
+        control.disabled = off;
+      }
+    }
+  }
 }
 
 let state; // game state from rules.js: board, turn, capture chain, draw count
@@ -265,6 +285,7 @@ let sketch = function (p) {
     playersSelect.selected(playerMode);
     playersSelect.changed(() => {
       playerMode = playersSelect.value();
+      updatePreferencesEnabled();
       reset();
     });
     playersSelect.attribute("title", "Players");
