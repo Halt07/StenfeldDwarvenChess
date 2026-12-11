@@ -6,7 +6,16 @@
 // turn in the text is read in order and anything else (move numbers, "Draw",
 // "Red wins") is ignored. Lines starting with // are comments.
 
-import { BOARD_SIZE, newGame, applyMove, legalMoves, gameResult, RESULT } from "./rules.js";
+import {
+  BOARD_SIZE,
+  pieceTypes,
+  normalize,
+  newGame,
+  applyMove,
+  legalMoves,
+  gameResult,
+  RESULT,
+} from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
 
 // A piece letter, a space, then squares joined by - x ~ ! ^ (each may end in
@@ -14,6 +23,26 @@ import { describeTurn } from "./moveNotation.js";
 const TURN = /(?<![\w!])(B!|[BSGM]) ([A-I][1-9]#?(?:[-x~!^][A-I][1-9]#?)+)( \(lost\))?/g;
 
 const square = (name) => [BOARD_SIZE - Number(name[1]), "ABCDEFGHI".indexOf(name[0])];
+
+const colorName = (color) => (color === pieceTypes.red ? "Red" : "Black");
+
+// Why a move that isn't legal was refused, as far as the board shows it:
+// the turn already ended, no piece on the square, or the other side's piece.
+// Otherwise the piece just can't move that way.
+function whyIllegal(state, [fromY, fromX, toY, toX], color, from, to) {
+  if (state.turn !== color) {
+    return `the turn is already over before the move from ${from}`; // extra movement attached to a turn
+  }
+  const movingPiece = state.board[fromY][fromX];
+  if (movingPiece === pieceTypes.none) return `there's no piece on ${from}`; // no piece to move
+  if (normalize(movingPiece) !== state.turn) {
+    return `that's a ${colorName(normalize(movingPiece))} piece, but it's ${colorName(state.turn)}'s turn`;
+  }
+  if(state.board[toY][toX] !== pieceTypes.none) {
+    return `there is a piece on ${to}`;
+  }
+  return "that move isn't legal here";
+}
 
 // Every turn written in the text, in order
 export const readTurns = (text) =>
@@ -35,7 +64,8 @@ export function replayMoves(text) {
     if (gameResult(state) !== RESULT.playing) return fail("the game is already over");
 
     const path = turn.split(" ")[1];
-    const squares = path.match(/[A-I][1-9]/g).map(square);
+    const squareNames = path.match(/[A-I][1-9]/g);
+    const squares = squareNames.map(square);
     const separators = path.match(/[-x~!^]/g);
     const steps = [];
     const color = state.turn;
@@ -46,16 +76,16 @@ export function replayMoves(text) {
       // side; otherwise it happened automatically with the landing move
       if ((separator === "!" || separator === "^") && !state.placeFrom) continue;
       if (!legalMoves(state).some((legal) => legal.join() === move.join())) {
-        return fail("that move isn't legal here");
+        return fail(whyIllegal(state, move, color, squareNames[k], squareNames[k+1]));
       }
       const before = state;
       state = applyMove(state, move);
       steps.push({ before, move, after: state });
     }
 
-    if (state.turn === color) return fail("the turn isn't finished");
+    if (state.turn === color) return fail("the turn isn't finished"); // incomplete jump chain or fallen basalt position not chosen
     const played = describeTurn(steps);
-    if (played !== turn) return fail(`those moves are written ${played}`);
+    if (played !== turn) return fail(`incorrect notation, it should be written ${played}`); // incorrect piece(e.g. B instead of S), movement type (e.g. -, ~, ^, or !), or missing event(# for shatter, or (lost) for lost basalt)
     moves.push(...steps.map(({ move }) => move));
   }
   return { moves, turns: turns.length, error: null };

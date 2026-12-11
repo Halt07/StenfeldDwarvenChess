@@ -41,6 +41,7 @@ const PLAYER_MODES = {
 // Pause before each AI move (and each jump of a capture chain), in ms
 const AI_DELAYS = {
   0: "No delay",
+  250: "0.25s delay",
   500: "0.5s delay",
   1000: "1s delay",
   2000: "2s delay",
