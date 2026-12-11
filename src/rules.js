@@ -14,6 +14,8 @@
 //     chainFrom,        // [y, x] of a piece that must keep jumping, or null
 //     placeFrom,        // [y, x] of a piece on an end row waiting to move
 //                       // left or right (falling/returning), or null
+//     placeChains,      // whether that piece got there by a capture, so it
+//                       // keeps jumping after it lands if it can
 //     history,          // positions so far, newest first: { key, prev }
 //     repeats,          // times the current position has occurred
 //   }
@@ -194,13 +196,15 @@ const ZOBRIST = (() => {
     seed ^= seed << 5;
     return seed >>> 0;
   };
-  // Pieces 0-10 on each square, then the turn, chain and fall squares
+  // Pieces 0-10 on each square, then the turn, chain and fall squares, and
+  // whether a falling piece keeps jumping
   return Array.from({ length: (SQUARES + 2) * 11 * 2 + SQUARES * 4 }, next);
 })();
 const SIDE = SQUARES * 11 * 2;
 const CHAIN = SIDE + 6; // turn keys use SIDE + 2 .. SIDE + 5
 const PLACE = CHAIN + SQUARES * 2;
-function positionKey({ board, turn, chainFrom, placeFrom }) {
+const PLACE_CHAINS = PLACE + SQUARES * 2;
+function positionKey({ board, turn, chainFrom, placeFrom, placeChains }) {
   let low = ZOBRIST[SIDE + turn * 2];
   let high = ZOBRIST[SIDE + turn * 2 + 1];
   for (let y = 0, i = 0; y < BOARD_SIZE; y++) {
@@ -222,6 +226,10 @@ function positionKey({ board, turn, chainFrom, placeFrom }) {
     const k = PLACE + (placeFrom[0] * BOARD_SIZE + placeFrom[1]) * 2;
     low ^= ZOBRIST[k];
     high ^= ZOBRIST[k + 1];
+    if (placeChains) {
+      low ^= ZOBRIST[PLACE_CHAINS];
+      high ^= ZOBRIST[PLACE_CHAINS + 1];
+    }
   }
   return (high >>> 11) * 0x100000000 + (low >>> 0); // 53 bits: exact in a number
 }
@@ -271,6 +279,13 @@ const landBeside = (board, y, side, piece) => {
       : pieceTypes.none;
 };
 
+// After a capture, the capturing piece at (y, x) keeps jumping if it can:
+// its chain square, or null
+const chainFromSquare = (board, y, x) =>
+  validMoves(board, y, x, { jumpsOnly: true, inCaptureChain: true }).length > 0
+    ? [y, x]
+    : null;
+
 // Returns the state after playing `move`. Does not change `state`.
 export function applyMove(state, [fromY, fromX, toY, toX]) {
   const board = copyBoard(state.board);
@@ -279,21 +294,25 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   board[fromY][fromX] = pieceTypes.none;
 
   // Moving a piece that fell or returned onto the chosen side square (or
-  // crushing the enemy piece there); the turn ends
+  // crushing the enemy piece there). If it fell on a capture, it keeps
+  // jumping from where it lands if it can; otherwise the turn ends.
   // This choice is part of the same turn, so it isn't counted as another
   // move towards the draw; a crush breaks a piece, so it resets the count.
   if (state.placeFrom) {
     const crush = board[toY][toX] !== pieceTypes.none;
     landBeside(board, toY, toX, piece);
+    const chainFrom =
+      state.placeChains && !crush ? chainFromSquare(board, toY, toX) : null;
     return recordPosition(
       state,
       {
         board,
-        turn: opponent(state.turn),
+        turn: chainFrom ? state.turn : opponent(state.turn),
         turnsSinceEvent: crush ? 0 : state.turnsSinceEvent,
-        turnNumber: (state.turnNumber ?? 0) + 1,
-        chainFrom: null,
+        turnNumber: (state.turnNumber ?? 0) + (chainFrom ? 0 : 1),
+        chainFrom,
         placeFrom: null,
+        placeChains: false,
       },
       crush
     );
@@ -305,6 +324,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   // none the piece is lost. Only a crush resets the draw count; a plain fall
   // or return doesn't.
   let placeFrom = null;
+  let landedAt = null; // where the piece ends up, unless crushed, lost or waiting
   let pieceGone = false; // a piece broken or lost: no earlier position can recur
   if (fallsOrReturns(piece, toY)) {
     const sides = fallTargets(board, toY, toX, piece);
@@ -312,14 +332,17 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
       board[toY][toX] = piece;
       placeFrom = [toY, toX];
     } else if (sides.length === 1) {
-      if (board[toY][sides[0]] !== pieceTypes.none) turnsSinceEvent = 0;
+      const crush = board[toY][sides[0]] !== pieceTypes.none;
+      if (crush) turnsSinceEvent = 0;
       landBeside(board, toY, sides[0], piece);
-      pieceGone = turnsSinceEvent === 0; // crushed
+      pieceGone = crush;
+      if (!crush) landedAt = [toY, sides[0]];
     } else {
       pieceGone = true; // lost
     }
   } else {
     board[toY][toX] = piece;
+    landedAt = [toY, toX];
   }
 
   // Jumps: an enemy piece is broken; a friendly piece (Slate) is left alone.
@@ -341,20 +364,12 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   }
 
   // After a capture the same piece must keep jumping while it can. A piece
-  // that falls or returns on this jump stops jumping.
-  let chainFrom = null;
-  if (
-    isJump &&
-    !chainBlocked &&
-    !fallsOrReturns(piece, toY) &&
-    board[toY][toX] === piece
-  ) {
-    const next = validMoves(board, toY, toX, {
-      jumpsOnly: true,
-      inCaptureChain: true,
-    });
-    if (next.length > 0) chainFrom = [toY, toX];
-  }
+  // that falls or returns on this jump keeps jumping (as its new type) from
+  // the square it falls to: straight away if that was its only side, or
+  // after the player chooses the side (placeChains).
+  const capture = isJump && !chainBlocked;
+  const chainFrom =
+    capture && landedAt ? chainFromSquare(board, ...landedAt) : null;
 
   return recordPosition(
     state,
@@ -365,6 +380,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
       turnNumber: (state.turnNumber ?? 0) + (chainFrom || placeFrom ? 0 : 1),
       chainFrom,
       placeFrom,
+      placeChains: placeFrom !== null && capture,
     },
     pieceGone
   );
@@ -390,6 +406,7 @@ export const newGame = () =>
   turnNumber: 0,
   chainFrom: null,
   placeFrom: null,
+  placeChains: false,
 }, true);
 
 const hasMarble = (board, color) =>
