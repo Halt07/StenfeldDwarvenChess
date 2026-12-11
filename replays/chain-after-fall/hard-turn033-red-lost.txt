@@ -1,0 +1,68 @@
+// Simulated Hard AI vs AI game: balanced Red vs balanced Black (likes granite +1). Source: pref2/hard-granite-1-a.jsonl game 34.
+// Original result: Black won after 124 turns.
+// Turn 33 (Red): B A5xC7xE9!D9. Under the new rule the Basalt keeps jumping from D9
+// and could break the Marble. The replay stops before that turn and the game
+// continues from there under the Players setting. Later turns are the original game.
+
+1.	B E3-D4	B G7-F6
+2.	B C3-B4	G I7-I8
+3.	B G3-H4	G G9-G8
+4.	G G1-G2	G I8-I7
+5.	B B4-A5	G G8-G9
+6.	M E1-E2	G I7-I8
+7.	B F2-G3	G A7-A6
+8.	G A3-A4	M E9-E8
+9.	S A1~C3	S I9~G7
+10.	S C3~E5	G I8-I7
+11.	G I3-I2	G A6-B6
+12.	B G3-F4	B F6-G5
+13.	B H2-G3	B E7-F6
+14.	B F4xH6	G G9-G8
+15.	G A4-B4	G G8-G9
+16.	M E2-D3	B C7-D6
+17.	B A5xC7xE9!D9	G C9xE9
+18.	S E5xC7	B B8xD6
+19.	B D4-C5	M E8-E7
+20.	B H4-I5	G G9-F9
+21.	G G2-F2	G I7xG5
+22.	B D2-E3	G G5-G4
+23.	M D3-E2	G E9-E8
+24.	G I2-I3	G F9-G9
+25.	G F2-G2	S A9-B8
+26.	G B4-B3	G G4-H4
+27.	B G3-F4	G H4-G4
+28.	G C1-D1	G G4xE4
+29.	G D1-C1	G E4-D4
+30.	G G2-F2	G D4xB6
+31.	B E3-F4	G E8-E9
+32.	G I3-H3	G G9-H9
+33.	G B3-C3	G E9-E8
+34.	G F2-F3	G E8-D8
+35.	G F3-E3	B F6-E5
+36.	B F4-G5	G H9-G9
+37.	G H3-H4	B H8-I7
+38.	B B2-A3	G D8-E8
+39.	G C1-B1	M E7-F7
+40.	G E3-E4	M F7-G6
+41.	G H4-H3	G B6-A6
+42.	G H3-H2	B D6-C5
+43.	G C3-D3	G A6-A7
+44.	B A3-B4	B C5xA3
+45.	G H2-G2	G A7-B7
+46.	G B1-C1	B F8-E7
+47.	S I1-H2	G E8-E9
+48.	G D3-E3	S G7-H6
+49.	B I5xG7	G B7-B6
+50.	G E3-F3	M G6xG8
+51.	G F3-G3	G G9-H9
+52.	G C1-C2	G H9-I9
+53.	G G2-F2	G B6-B7
+54.	M E2-D2	G B7-A7
+55.	G C2-C1	G A7-B7
+56.	M D2-D3	M G8-G7
+57.	G C1-C2	B E7-D6
+58.	G E4xE6xC6xA8xC8	G E9-F9
+59.	M D3-E4	M G7-F7
+60.	G C8-B8	G I9-H9
+61.	M E4-E5	G H9-G9
+62.	B G5-F6	M F7xF5xD5#

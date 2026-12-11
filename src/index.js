@@ -53,7 +53,9 @@ let aiTimer = null; // pending AI move (or replay move), cancelled on reset
 // Dev tool: replays a written-out game from a file in this project, one move
 // per AI delay. Start the dev server with the file's path (from the project
 // folder) to use it, e.g.  VITE_REPLAY_FILE=replays/example.txt pnpm start
-// Reset restarts the replay. Left out of production builds.
+// When the file runs out (or reaches a turn it can't play), the game carries
+// on from there under the Players setting: AI or people. Reset restarts the
+// replay. Left out of production builds.
 const REPLAY_FILE = import.meta.env.DEV
   ? import.meta.env.VITE_REPLAY_FILE?.trim().replace(/^\.?\//, "") || null
   : null;
@@ -295,12 +297,8 @@ let sketch = function (p) {
       playersSelect.option(label, key);
     }
     playersSelect.selected(playerMode);
-    playersSelect.changed(() => {
-      playerMode = playersSelect.value();
-      updatePreferencesEnabled();
-      reset();
-    });
-    playersSelect.attribute("title", "Players");
+    playersSelect.changed(() => setPlayerMode(playersSelect.value()));
+    playersSelect.attribute("title", "Players (A: AI vs AI)");
 
     delaySelect = p.createSelect().parent("controls");
     for (const [ms, label] of Object.entries(AI_DELAYS)) {
@@ -314,13 +312,12 @@ let sketch = function (p) {
 
     button = p.createButton("Reset").parent("controls");
     button.mousePressed(reset);
+    button.attribute("title", "Reset (R)");
 
     buildPreferencesTable();
 
     if (REPLAY_FILE) {
-      // The replay decides every move: no players to choose
-      playersSelect.attribute("disabled", "");
-      playersSelect.attribute("title", "Replaying a game file");
+      playersSelect.attribute("title", "Players once the replay runs out (A: AI vs AI)");
       loadReplay();
     }
 
@@ -328,9 +325,42 @@ let sketch = function (p) {
       control.style("font-family", "Bodoni");
     }
 
+    document.addEventListener("keydown", shortcut);
+
     p.noLoop(); // only redraw when something changes
     resizeLayout();
     reset();
+  };
+
+  // Switches the Players setting and starts a new game (when replaying a
+  // file, keeps the game: the setting applies once the file runs out)
+  const setPlayerMode = (mode) => {
+    playerMode = mode;
+    playersSelect.selected(mode);
+    updatePreferencesEnabled();
+    if (!REPLAY_FILE) return reset();
+    scheduleAI();
+    updateStatus();
+  };
+
+  // Keyboard shortcuts: P opens or closes the AI preferences, A switches to
+  // AI vs AI, R resets. Ignored while typing in a field or with a modifier
+  // key held (so Cmd+R still reloads the page).
+  const shortcut = (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    if (event.target.closest?.("input, select, textarea")) return;
+    const key = event.key.toLowerCase();
+    if (key === "p") {
+      const panel = document.getElementById("preferences");
+      panel.open = !panel.open;
+    } else if (key === "a") {
+      if (playerMode !== "aiVsAi") setPlayerMode("aiVsAi");
+    } else if (key === "r") {
+      reset();
+    } else {
+      return;
+    }
+    event.preventDefault();
   };
 
   // Reads the replay file through the dev server and starts the game over
@@ -578,8 +608,11 @@ let sketch = function (p) {
     if (replayStep < replay.moves.length) {
       return `Replay of ${name}: turn ${done} of ${replay.turns}`;
     }
-    if (replay.error) return `Replay of ${name} stopped: ${escape(replay.error)}`;
-    return `Replay of ${name} finished: ${done} turns`;
+    const players = PLAYER_MODES[playerMode].label;
+    if (replay.error) {
+      return `Replay of ${name} stopped: ${escape(replay.error)}. Continuing from turn ${done + 1} (${players})`;
+    }
+    return `Replay of ${name} finished: ${done} turns. Continuing (${players})`;
   };
 
   p.windowResized = () => {
@@ -698,7 +731,7 @@ let sketch = function (p) {
     const x = p.floor(p.mouseX / squareSize);
     const y = p.floor(p.mouseY / squareSize);
     if (gameResult(state) !== RESULT.playing) return;
-    if (REPLAY_FILE) return; // the replay plays both sides
+    if (replaying()) return; // the replay plays both sides
     if (isAITurn()) return; // the AI's pieces aren't the player's to move
     if (y < 0 || y >= boardPieces || x < 0 || x >= boardPieces) return;
     // During a capture chain, or while a falling/returning piece is placed,
@@ -800,8 +833,12 @@ let sketch = function (p) {
 
   /* AI FUNCTIONS */
 
+  // Whether moves still come from the replay file (or it's still loading)
+  const replaying = () =>
+    REPLAY_FILE !== null && (!replay || replayStep < replay.moves.length);
+
   const isAITurn = () =>
-    !REPLAY_FILE && PLAYER_MODES[playerMode].ai.includes(state.turn);
+    !replaying() && PLAYER_MODES[playerMode].ai.includes(state.turn);
 
   // If the AI is to move, plays its move after the chosen delay (or, when
   // replaying a file, the file's next move). Any move still waiting from
@@ -809,8 +846,8 @@ let sketch = function (p) {
   const scheduleAI = () => {
     clearTimeout(aiTimer);
     aiTimer = null;
-    if (REPLAY_FILE) {
-      if (!replay || replayStep >= replay.moves.length) return;
+    if (replaying()) {
+      if (!replay) return; // still loading
       aiTimer = setTimeout(() => {
         aiTimer = null;
         makeMove(replay.moves[replayStep++]);

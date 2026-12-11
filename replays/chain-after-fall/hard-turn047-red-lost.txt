@@ -1,0 +1,42 @@
+// Simulated Hard AI vs AI game: aggressive Red vs aggressive Black (likes slate +2). Source: pref2/hard-slate-2-b.jsonl game 6.
+// Original result: Black won after 72 turns.
+// Turn 47 (Red): B C3xA5xC7xE9!D9. Under the new rule the Basalt keeps jumping from D9
+// and could break the Marble. The replay stops before that turn and the game
+// continues from there under the Players setting. Later turns are the original game.
+
+1.	B G3-F4	G I7-I6
+2.	S I1~G3	B G7-F6
+3.	G I3-I4	S I9~G7
+4.	M E1-E2	S G7~E5
+5.	B E3-D4	B F6-G5
+6.	G A3-A4	B C7-B6
+7.	B B2-A3	S A9~C7
+8.	G A4-A5	B E7-F6
+9.	B F2-E3	B G5-H4
+10.	M E2-F2	S E5-D6
+11.	S G3xI5	S C7~E5
+12.	B H2-G3	B B6-C5
+13.	G A5-B5	B C5-B4
+14.	G G1-H1	G A7-A6
+15.	G B5-C5	B D8-E7
+16.	G C5-D5	M E9-F9
+17.	G D5xF5xF7xD7xD5	B B8-C7
+18.	B F4-E5	M F9-E8
+19.	B D4-C5	B H8-G7
+20.	G H1-H2	G C9-C8
+21.	G D5-D6	B C7-B6
+22.	B G3-F4	G A6-A7
+23.	G H2-H3	G C8-D8
+24.	B C3xA5xC7xE9!D9	M E8-E9
+25.	B! D9-E8	M E9xE7
+26.	B D2-C3	M E7-F6
+27.	B C3-D4	M F6-F5
+28.	M F2-F3	M F5xD5xD3
+29.	S A1-B2	B G7-F6
+30.	G D6-D5	B F6-G5
+31.	B A3-B4	G A7-B7
+32.	G C1-D1	M D3-E2
+33.	M F3-E4	M E2-F2
+34.	G D5-D4	B F8-E7
+35.	G D1-E1	M F2-E2
+36.	M E4-F5	M E2xE4xG6#

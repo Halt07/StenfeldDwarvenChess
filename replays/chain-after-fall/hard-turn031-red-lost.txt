@@ -1,0 +1,30 @@
+// Simulated Hard AI vs AI game: balanced Red (likes marble +2) vs balanced Black. Source: pref2/hard-marble-2-b.jsonl game 25.
+// Original result: Black won after 48 turns.
+// Turn 31 (Red): B E5xG7xE9!F9. Under the new rule the Basalt keeps jumping from F9
+// and could break the Marble. The replay stops before that turn and the game
+// continues from there under the Players setting. Later turns are the original game.
+
+1.	M E1-E2	B G7-F6
+2.	M E2-D3	G I7-H7
+3.	M D3-E4	B C7-B6
+4.	M E4-F5	B F6-G5
+5.	M F5xH5	S I9~G7
+6.	M H5-I6	G G9-G8
+7.	M I6-H5	S A9~C7
+8.	B E3-D4	M E9-E8
+9.	M H5-G5	B H8-I7
+10.	M G5-H5	S G7-F6
+11.	M H5-I6	S C7-D6
+12.	B D4-E5	B I7-H6
+13.	M I6xG6xI8	G G8-G9
+14.	M I8-H7	B B6-C5
+15.	M H7-G6	S D6-C7
+16.	B E5xG7xE9!F9	G G9xE9
+17.	M G6-H5	M E8-F8
+18.	M H5-H6	G A7-A6
+19.	M H6-H7	M F8-F7
+20.	B C3-B4	G A6-A5
+21.	S A1~C3	G A5-B5
+22.	B B4-A5	B E7-F6
+23.	G A3-B3	G E9-E8
+24.	M H7-G6	M F7xH5#
