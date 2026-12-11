@@ -22,6 +22,7 @@ import {
   DRAW_AFTER,
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
+import { replayMoves } from "./replay.js";
 
 /* GLOBAL VARIABLES */
 
@@ -46,7 +47,17 @@ const AI_DELAYS = {
 };
 let playerMode = "twoPlayer";
 let aiDelay = 1000;
-let aiTimer = null; // pending AI move, cancelled on reset
+let aiTimer = null; // pending AI move (or replay move), cancelled on reset
+
+// Dev tool: replays a written-out game from a file in this project, one move
+// per AI delay. Start the dev server with the file's path (from the project
+// folder) to use it, e.g.  VITE_REPLAY_FILE=replays/example.txt pnpm start
+// Reset restarts the replay. Left out of production builds.
+const REPLAY_FILE = import.meta.env.DEV
+  ? import.meta.env.VITE_REPLAY_FILE?.trim().replace(/^\.?\//, "") || null
+  : null;
+let replay = null; // { moves, turns, error } once the file is read
+let replayStep = 0; // index of the next move in replay.moves
 // Each AI player's difficulty, style, piece values and likes (see
 // DEFAULT_PREFERENCES in ai.js), edited in the "AI preferences" table and
 // kept between visits
@@ -305,12 +316,38 @@ let sketch = function (p) {
 
     buildPreferencesTable();
 
+    if (REPLAY_FILE) {
+      // The replay decides every move: no players to choose
+      playersSelect.attribute("disabled", "");
+      playersSelect.attribute("title", "Replaying a game file");
+      loadReplay();
+    }
+
     for (const control of allControls()) {
       control.style("font-family", "Bodoni");
     }
 
     p.noLoop(); // only redraw when something changes
     resizeLayout();
+    reset();
+  };
+
+  // Reads the replay file through the dev server and starts the game over
+  const loadReplay = async () => {
+    try {
+      const response = await fetch(`/${encodeURI(REPLAY_FILE)}`);
+      // A missing file comes back as the page itself
+      const type = response.headers.get("content-type") ?? "";
+      if (!response.ok || type.includes("text/html")) {
+        throw new Error("file not found in the project");
+      }
+      replay = replayMoves(await response.text());
+      if (replay.turns === 0 && !replay.error) {
+        replay.error = "no moves found in the file";
+      }
+    } catch (e) {
+      replay = { moves: [], turns: 0, error: e.message };
+    }
     reset();
   };
 
@@ -373,6 +410,7 @@ let sketch = function (p) {
     validList = [];
     history = [];
     turnSteps = [];
+    replayStep = 0;
     renderHistory();
 
     scheduleAI();
@@ -525,7 +563,22 @@ let sketch = function (p) {
       }
     }
 
+    if (REPLAY_FILE) status += `<br><small>${replayStatus()}</small>`;
     document.getElementById("status").innerHTML = status;
+  };
+
+  // Progress line under the status while replaying a file
+  const replayStatus = () => {
+    const escape = (text) =>
+      text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const name = escape(REPLAY_FILE);
+    if (!replay) return `Replay: loading ${name}`;
+    const done = history.length;
+    if (replayStep < replay.moves.length) {
+      return `Replay of ${name}: turn ${done} of ${replay.turns}`;
+    }
+    if (replay.error) return `Replay of ${name} stopped: ${escape(replay.error)}`;
+    return `Replay of ${name} finished: ${done} turns`;
   };
 
   p.windowResized = () => {
@@ -644,6 +697,7 @@ let sketch = function (p) {
     const x = p.floor(p.mouseX / squareSize);
     const y = p.floor(p.mouseY / squareSize);
     if (gameResult(state) !== RESULT.playing) return;
+    if (REPLAY_FILE) return; // the replay plays both sides
     if (isAITurn()) return; // the AI's pieces aren't the player's to move
     if (y < 0 || y >= boardPieces || x < 0 || x >= boardPieces) return;
     // During a capture chain, or while a falling/returning piece is placed,
@@ -745,13 +799,23 @@ let sketch = function (p) {
 
   /* AI FUNCTIONS */
 
-  const isAITurn = () => PLAYER_MODES[playerMode].ai.includes(state.turn);
+  const isAITurn = () =>
+    !REPLAY_FILE && PLAYER_MODES[playerMode].ai.includes(state.turn);
 
-  // If the AI is to move, plays its move after the chosen delay. Any move
-  // still waiting from before is cancelled (e.g. after a reset).
+  // If the AI is to move, plays its move after the chosen delay (or, when
+  // replaying a file, the file's next move). Any move still waiting from
+  // before is cancelled (e.g. after a reset).
   const scheduleAI = () => {
     clearTimeout(aiTimer);
     aiTimer = null;
+    if (REPLAY_FILE) {
+      if (!replay || replayStep >= replay.moves.length) return;
+      aiTimer = setTimeout(() => {
+        aiTimer = null;
+        makeMove(replay.moves[replayStep++]);
+      }, aiDelay);
+      return;
+    }
     if (!isAITurn() || gameResult(state) !== RESULT.playing) return;
     aiTimer = setTimeout(() => {
       aiTimer = null;
