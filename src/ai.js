@@ -116,7 +116,7 @@ export const PIECE_KINDS = {
   marble: "Marble",
 };
 export const DEFAULT_PREFERENCES = {
-  value: { basalt: 4, fallen: 6, slate: 5, granite: 8, marble: 100 },
+  value: { basalt: 4, fallen: 5, slate: 6, granite: 8, marble: 100 },
   likes: { basalt: 0, fallen: 0, slate: 0, granite: 0, marble: 0 },
 };
 

@@ -415,3 +415,6 @@ Simulation results
   - Basalt 4 / Fallen 5 / Slate 6 plays the same as the current values at Medium and Hard. It
     costs nothing in strength and puts the pieces in the intended order: Slate above Fallen
     Basalt above Basalt (bishop, passed pawn, pawn).
+
+  Adopted 2026-12-11: the AI's default values are now Basalt 4, Fallen Basalt 5, Slate 6 (Granite 8,
+  Marble 100). The sections above that mention Fallen 6 / Slate 5 describe the earlier defaults.
