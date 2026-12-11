@@ -18,8 +18,13 @@ import {
   applyMove,
   gameResult,
   drawReason,
+  endedOnPieces,
+  pieceCounts,
+  shufflerOf,
   targetsFrom,
   DRAW_AFTER,
+  SHUFFLE_LIMIT,
+  REPEATS_FOR_DRAW,
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
 import { replayMoves } from "./replay.js";
@@ -563,18 +568,30 @@ let sketch = function (p) {
     g.noStroke();
   };
 
+  // Why the game was called: a draw, or a win on pieces
   const drawText = () =>
-    drawReason(state) === "repetition"
-      ? "same position three times"
-      : `${DRAW_AFTER} moves without a piece broken`;
+    ({
+      repetition: "same position three times",
+      "no breaks": `${DRAW_AFTER} moves without a piece broken`,
+      shuffling: `${shufflerOf(state) === pieceTypes.red ? "Red" : "Black"} moved a piece back and forth ${SHUFFLE_LIMIT} turns in a row`,
+    })[drawReason(state)];
+
+  // "Red wins", "Black wins on pieces (9 to 3): <why the game was called>",
+  // or "Draw: <why>"
+  const resultText = (result) => {
+    if (result === RESULT.draw) return `Draw: ${drawText()}`;
+    const winner = result === RESULT.redWins ? "Red" : "Black";
+    if (!endedOnPieces(state)) return `${winner} wins`;
+    const counts = pieceCounts(state.board);
+    const loser = result === RESULT.redWins ? pieceTypes.black : pieceTypes.red;
+    return `${winner} wins on pieces (${counts[result]} to ${counts[loser]}): ${drawText()}`;
+  };
 
   const updateStatus = () => {
     let status;
     const result = gameResult(state);
     if (result !== RESULT.playing) {
-      if (result === RESULT.redWins) status = "Red Wins!";
-      else if (result === RESULT.blackWins) status = "Black Wins";
-      else if (result === RESULT.draw) status = `Draw: ${drawText()}`;
+      status = resultText(result);
     } else {
       const player = state.turn === pieceTypes.red ? "Red" : "Black";
       if (state.placeFrom) {
@@ -658,51 +675,42 @@ let sketch = function (p) {
       );
     }
 
-    //Instructions
-    g.textSize(scaledText(20));
-      g.text(
-        "Objective:",
-        (boardPieces + 0.1) * squareSize,
-        6 * squareSize - (squareSize / 3 * 2)
-      );
+    // Instructions under the piece key, laid out top to bottom: each
+    // section a heading and lines of text
+    const left = (boardPieces + 0.1) * squareSize;
+    let y = 5 * squareSize; // the piece key fills the first five rows
+    const section = (heading, lines) => {
       g.textSize(scaledText(18));
-      g.text(
-        "Shatter your opponent's Marble.",
-        (boardPieces + 0.2) * squareSize,
-        6 * squareSize - (squareSize / 5 * 2)
-      );
-      g.textSize(scaledText(20));
-      g.text(
-        "How:",
-        (boardPieces + 0.1) * squareSize,
-        6.7 * squareSize - (squareSize / 3 * 2)
-      );
-      g.textSize(scaledText(18));
-      g.text(
-        "Break opponent pieces by\njumping over them.",
-        (boardPieces + 0.2) * squareSize,
-        6.7 * squareSize - (squareSize / 5 * 2)
-      );
-      g.textSize(scaledText(20));
-      g.text(
-        "Fall & Crush:",
-        (boardPieces + 0.1) * squareSize,
-        7.6 * squareSize - (squareSize / 3 * 2)
-      );
-      g.textSize(scaledText(15));
-      g.textLeading(scaledText(18));
-      g.text(
-        "A Basalt reaching the far end\n" +
-          "steps left or right onto a free\n" +
-          "square and becomes Fallen.\n" +
-          "Fallen Basalt rise the same way.\n" +
-          "Crush: if neither space is free, it\n" +
-          "lands on an enemy piece beside it,\n" +
-          "removing both your opponent's\n" +
-          "piece and your own.",
-        (boardPieces + 0.2) * squareSize,
-        7.6 * squareSize - (squareSize / 5 * 2)
-      );
+      y += scaledText(19);
+      g.text(heading, left, y);
+      g.textSize(scaledText(14));
+      for (const line of lines) {
+        y += scaledText(15.5);
+        g.text(line, left + squareSize * 0.1, y);
+      }
+      y += scaledText(5);
+    };
+    section("Objective:", [
+      "Shatter your opponent's Marble.",
+      "Break pieces by jumping over them.",
+    ]);
+    section("Fall & Crush:", [
+      "A Basalt reaching the far end",
+      "steps left or right onto a free",
+      "square and becomes Fallen.",
+      "Fallen Basalt rise the same way.",
+      "Crush: if neither space is free, it",
+      "lands on an enemy piece beside it,",
+      "removing both your opponent's",
+      "piece and your own.",
+    ]);
+    section("Game called:", [
+      `${DRAW_AFTER} moves without a break, the same`,
+      `board layout ${REPEATS_FOR_DRAW} times, or one piece`,
+      `moved back and forth ${SHUFFLE_LIMIT} turns in a row.`,
+      "Majority pieces wins; a shuffler with",
+      "fewer pieces loses; else a draw.",
+    ]);
     return g;
   };
 
@@ -819,12 +827,7 @@ let sketch = function (p) {
     const result = gameResult(state);
     if (result !== RESULT.playing) {
       const line = document.createElement("div");
-      line.textContent =
-        result === RESULT.draw
-          ? `Draw (${drawText()})`
-          : result === RESULT.redWins
-          ? "Red wins"
-          : "Black wins";
+      line.textContent = resultText(result);
       list.append(line);
     }
 

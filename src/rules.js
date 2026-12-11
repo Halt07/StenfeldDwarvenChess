@@ -16,6 +16,10 @@
 //                       // left or right (falling/returning), or null
 //     placeChains,      // whether that piece got there by a capture, so it
 //                       // keeps jumping after it lands if it can
+//     shuffles,         // per colour: { move, count }: that side's last turn,
+//                       // if it was a single plain step, and how many turns
+//                       // in a row it has moved a piece back and forth
+//                       // between the same two squares
 //     history,          // positions so far, newest first: { key, prev }
 //     repeats,          // times the current position has occurred
 //   }
@@ -25,6 +29,10 @@
 export const BOARD_SIZE = 9;
 export const DRAW_AFTER = 100; // moves without a piece being broken (capture or crush)
 export const REPEATS_FOR_DRAW = 3; // the same position this many times is a draw
+export const SHUFFLE_LIMIT = 10; // turns in a row one piece moves back and forth
+// When the game would be drawn, a side with at least this many times the
+// other's pieces wins instead
+export const PIECE_RATIO = 2;
 
 export const pieceTypes = {
   none: 0,
@@ -286,6 +294,25 @@ const chainFromSquare = (board, y, x) =>
     ? [y, x]
     : null;
 
+// Updates `color`'s shuffle count for its turn: `move` is the whole turn if
+// it was a single plain step, otherwise null (a capture, a fall, a chain)
+const NO_SHUFFLE = { move: null, count: 0 };
+function trackShuffle(state, color, move) {
+  const shuffles = state.shuffles ?? {};
+  const last = shuffles[color]?.move;
+  const back =
+    move &&
+    last &&
+    move[0] === last[2] &&
+    move[1] === last[3] &&
+    move[2] === last[0] &&
+    move[3] === last[1];
+  const record = move
+    ? { move, count: back ? shuffles[color].count + 1 : 1 }
+    : NO_SHUFFLE;
+  return { ...shuffles, [color]: record };
+}
+
 // Returns the state after playing `move`. Does not change `state`.
 export function applyMove(state, [fromY, fromX, toY, toX]) {
   const board = copyBoard(state.board);
@@ -313,6 +340,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
         chainFrom,
         placeFrom: null,
         placeChains: false,
+        shuffles: trackShuffle(state, state.turn, null),
       },
       crush
     );
@@ -381,6 +409,14 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
       chainFrom,
       placeFrom,
       placeChains: placeFrom !== null && capture,
+      // A plain step is a whole turn; anything else resets the count
+      shuffles: trackShuffle(
+        state,
+        state.turn,
+        !state.chainFrom && !isJump && !fallsOrReturns(piece, toY)
+          ? [fromY, fromX, toY, toX]
+          : null
+      ),
     },
     pieceGone
   );
@@ -407,6 +443,7 @@ export const newGame = () =>
   chainFrom: null,
   placeFrom: null,
   placeChains: false,
+  shuffles: { [pieceTypes.red]: NO_SHUFFLE, [pieceTypes.black]: NO_SHUFFLE },
 }, true);
 
 const hasMarble = (board, color) =>
@@ -429,23 +466,81 @@ function hasAnyMove(state) {
 
 // RESULT.playing, RESULT.redWins, RESULT.blackWins or RESULT.draw.
 // The player to move loses if their Marble is shattered or they cannot move.
-// It's a draw after DRAW_AFTER moves without a piece being broken, or when
-// the same position occurs REPEATS_FOR_DRAW times.
+// The game is also called after DRAW_AFTER moves without a piece being
+// broken, when the same position occurs REPEATS_FOR_DRAW times, or when a
+// side moves a piece back and forth SHUFFLE_LIMIT turns in a row; see
+// calledWinner for who, if anyone, wins then.
 export function gameResult(state) {
   const { board, turn } = state;
   if (!hasMarble(board, turn) || !hasAnyMove(state)) {
     return opponent(turn);
   }
-  if (drawReason(state)) return RESULT.draw;
+  if (drawReason(state)) return calledWinner(state) ?? RESULT.draw;
   return RESULT.playing;
 }
 
-// "repetition", "no breaks" (DRAW_AFTER moves without a piece broken), or
-// null. Only meaningful once gameResult says it's a draw.
+// The winner of a called game, or null for a draw. A side with PIECE_RATIO
+// times the other's pieces wins. Shuffling can't help the side doing it: if
+// it has fewer pieces, it loses.
+function calledWinner(state) {
+  const { board } = state;
+  if (drawReason(state) === "shuffling") {
+    const shuffler = shufflerOf(state);
+    const counts = pieceCounts(board);
+    if (counts[shuffler] < counts[opponent(shuffler)]) return opponent(shuffler);
+  }
+  return winnerOnPieces(board);
+}
+
+// The side that reached SHUFFLE_LIMIT, or null
+export function shufflerOf(state) {
+  for (const [color, { count }] of Object.entries(state.shuffles ?? {})) {
+    if (count >= SHUFFLE_LIMIT) return Number(color);
+  }
+  return null;
+}
+
+// Each side's number of pieces: { [pieceTypes.red]: n, [pieceTypes.black]: n }
+export function pieceCounts(board) {
+  const counts = { [pieceTypes.red]: 0, [pieceTypes.black]: 0 };
+  for (const row of board) {
+    for (const piece of row) if (piece) counts[normalize(piece)]++;
+  }
+  return counts;
+}
+
+// The side with at least PIECE_RATIO times the other's pieces, or null
+export function winnerOnPieces(board) {
+  const { [pieceTypes.red]: red, [pieceTypes.black]: black } = pieceCounts(board);
+  if (red >= black * PIECE_RATIO) return RESULT.redWins;
+  if (black >= red * PIECE_RATIO) return RESULT.blackWins;
+  return null;
+}
+
+// Why the game was called (a draw, or a win on pieces): "repetition",
+// "no breaks" (DRAW_AFTER moves without a piece broken), "shuffling", or
+// null if none applies. Only meaningful once gameResult says the game is
+// over; a game won by shattering the Marble or leaving the opponent no moves
+// can still have one, so check that first (see endedOnPieces).
+// Shuffling is checked first: its rule is stricter, so a shuffle that also
+// repeats the position or reaches DRAW_AFTER is judged as shuffling.
 export function drawReason(state) {
+  if (shufflerOf(state) !== null) return "shuffling";
   if (state.repeats >= REPEATS_FOR_DRAW) return "repetition";
   if (state.turnsSinceEvent >= DRAW_AFTER) return "no breaks";
   return null;
+}
+
+// Whether a finished game was won on pieces (rather than by shattering the
+// Marble or leaving the opponent without a move)
+export function endedOnPieces(state) {
+  const { board, turn } = state;
+  return (
+    hasMarble(board, turn) &&
+    hasAnyMove(state) &&
+    drawReason(state) !== null &&
+    calledWinner(state) !== null
+  );
 }
 
 // Debug helper
