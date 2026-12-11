@@ -1,0 +1,417 @@
+Simulation results
+
+  AI vs AI simulation runs behind "common moves(ai).txt": piece preferences, AI tuning (impatience,
+  the Marble hunt), rule changes, and piece values. Notation is described in notation.txt.
+
+
+  Early observations (first simulations, before the AI tuning below)
+
+  - Defensive wins most often. Across decisive games, Defensive went 17–5 and Reckless 10–21, with the other styles close to even.
+
+  A design finding
+
+  At Hard and Expert, most games were still going after 300 turns: 31 of 50 at Hard and 22 of 25 at Expert. In the last 100 turns of the Expert games:
+  - Shuffling: 39% of moves simply undo the side's previous move, such as a Granite going G D5-D6, G D6-D5, over and over.
+  - No draw: the 100-move draw rarely triggers, because Basalts falling and returning (about 3–5 times per 100 turns) keep resetting the counter.
+
+
+  Piece preferences (Giving a preference of +1 and +2 to specific pieces over the default)
+
+  504 games: Granite, Slate and Marble each liked at +1 and +2, plus a control (both sides on
+  defaults), 72 games per setting across Medium, Hard and Expert. The side with the preference
+  played a default AI, alternating colours and styles; games were capped at 200 turns. Over half hit the cap (mostly Hard and Expert), and the control scored 0.60 where 0.50 was expected, so win-rate differences of about 0.10 are noise. The changes in style are clear.
+
+  Setting      Moves with it   Score   Pieces lost per game (self / opponent)
+  Control      Granite 45%     0.60    Basalt 3.8 / 3.9
+  Granite +1   58%             0.60    Basalt 3.8 / 4.2
+  Granite +2   74%             0.70    Basalt 3.3 / 4.2
+  Slate +1     24% (ctrl 14%)  0.50    Slate 0.9 / 0.8
+  Slate +2     39%             0.47    Slate 1.0 / 0.7
+  Marble +1    33% (ctrl 20%)  0.50    Basalt 4.1 / 4.2
+  Marble +2    53%             0.61    Basalt 3.6 / 4.2
+  (Score = wins + half of draws, over decided games.)
+
+  - The Granite Wall (Granite liked). Mostly back-row shuffles: G C1-C2, G C1-D1, then back with G D1-C1 and G C2-C1. The Granites guard the home rows while the Basalts stay put (falls drop from 1.4 to 0.5 per game), and the opponent loses more Basalts attacking the wall than the Granite side does. Best score (0.70), consistent with losing the fewest pieces.
+  - The Slate Shuttle (Slate liked). Stenskred jumps rise from 3.4 per game to 7.9 at +1 and 13 at +2. At +1 they go somewhere (S A1~C3, then S C3~E5); at +2 they become back-and-forth hopping over its own Basalts (S C3~E1, S E1~C3, S C3~A1): lots of movement, no progress. It loses the most Slates and scored worst (0.47). A blanket bonus makes the Slate fidget; it needs a plan behind it.
+  - The Marching Marble (Marble liked). The Marble walks into the centre: M E1-E2, M E2-D3, M D3-E4, M D3-C4. It becomes the main attacker: Marble captures rise from 0.7 to 1.7 per game, and 11 of its 21 wins at +2 were finished by the Marble itself. It wasn't punished more often (0.61 at +2, 0.50 at +1) and lost fewer Basalts than its opponent.
+  - +1 is a mild lean; +2 changes the whole style (the liked piece makes 40-75% of all moves).
+  - Basalts are what gets traded, about 4 lost per side per game under every setting, so liking them just speeds that up.
+  - Draws by repetition were rare (7 of 504 games). Long games slowly wander rather than simply shuffle, without either side breaking through.
+
+
+  Piece preferences: larger run
+
+  1,344 games: the same seven settings, 192 games each (120 Medium, 72 Hard), capped at 400 turns. Only 15-27% of games hit the cap, and the control now scores exactly 0.50, so these numbers are much more reliable than the first run's. With about 150 decided games per setting, a difference of about 0.04 is still within noise.
+
+  Setting      Moves with it   Score   W-L-D     Basalts lost (self / opponent)
+  Control      Granite 45%     0.50    66-65-21  4.5 / 4.6
+  Granite +1   58%             0.54    71-58-23  4.5 / 4.7
+  Granite +2   72%             0.56    67-51-22  3.9 / 4.9
+  Slate +1     20% (ctrl 13%)  0.57    76-53-27  4.6 / 4.7
+  Slate +2     36%             0.52    71-66-21  4.4 / 4.5
+  Marble +1    36% (ctrl 25%)  0.55    75-60-24  4.5 / 4.6
+  Marble +2    56%             0.56    81-62-21  4.0 / 4.6
+
+  - No preference hurts. Every setting scored at or slightly above the control (0.52-0.57). None is clearly better on its own, but together they suggest a mild preference does no harm and a focused plan may help a little.
+  - Correction to the first run: Slate +2 isn't the worst. It scored 0.52, about even. The Slate Shuttle pattern holds (12.7 Stenskred jumps per game vs 3.4), and it still loses the most Slates (1.1 vs 0.8), but that doesn't cost it games. Slate +1, with purposeful jumps (S A1~C3, then S C3-D4 / S C3-B4), had the best score at 0.57.
+  - The Granite Wall holds up: at +2 it loses the fewest Basalts (3.9 vs 4.9 for the opponent) and games run longest (median 258 turns vs 205), because the wall is hard to break through.
+  - The Marching Marble holds up: at +2 half its wins (34 of 81) are finished by the Marble, and it had the most wins at Hard (27-12-16, vs 19-12-18 for the control).
+  - Falls drop sharply whenever a piece other than Basalt is liked (2.4 per game for the control, 1.1-1.2 at +2), since the Basalts get moved less.
+  - At Hard, about a third of decided games are draws, nearly all by 100 moves without a break; repetition draws stayed rare (3 of 1,344 games).
+
+
+  Expert (before impatience and draw dislike)
+
+  560 Expert games in three batches, all with the AI from before impatience and the draw dislike.
+  The side with a piece preference played a default AI, alternating colours. Very few games were
+  decided, so the win/loss numbers below are too thin to compare preferences; the patterns are
+  the useful part.
+
+  Batch A: Balanced, Aggressive and Casual (both sides the same style), 400-turn cap, 336 games
+  Style        Won by a side   Draws (repetition)   Still going at 400
+  Balanced     0               79 (67)              33
+  Aggressive   28              10 (0)               74
+  Casual       0               35 (9)               77
+
+  Batch B: Defensive vs Defensive, 800-turn cap, 112 games. Only 3 finished, all draws by 100 moves
+  without a break (at 581, 643 and 780 turns). The rest hit the cap.
+
+  Batch C: Defensive (with each preference) vs Balanced or Aggressive, 400-turn cap, 112 games
+  vs Balanced: Defensive won 1, lost 0, drew 4, 51 still going
+  vs Aggressive: Defensive won 0, lost 3, drew 3, 50 still going
+
+  - Style decides Expert games far more than piece preferences. Balanced settles for repetition
+    draws, often early; Defensive and Casual wander; only Aggressive games produce wins.
+  - Defensive games are a slow trickle, not a loop. In the 800-turn games about one piece is broken
+    every 100-200 turns (just often enough to reset the draw count), and about a third of all
+    moves undo the side's previous move (G H8-H9, G H9-H8; Marbles wandering). The exact
+    position rarely comes up three times, so repetition doesn't end them.
+  - Defensive holds even against Aggressive (only 3 losses in 56 games) but almost never wins: no
+    one has a reason to attack. This is what impatience and the draw dislike were added for.
+  - Preferences are stronger at Expert: many moves score the same, so even +1 decides most
+    choices (Slate +1 rises to 37-55% of moves vs 20% at Medium). +0.5 may be the right size
+    for a subtle personality at Expert.
+  - The same three patterns as at Medium and Hard, only stronger:
+    The Granite Wall: at +1/+2 the Granites make 70-91% of moves, shuffling on the home rows
+      (G C1-D1, G D1-C1, G A3-B3, G B3-A3). As a Defensive player it lost the fewest pieces of any
+      setting (Basalts 2.5-2.8 vs the opponent's 3.3-3.4).
+    The Slate Shuttle: 14-57 Stenskred jumps per game, mostly back and forth over its own Basalts
+      (S C3~E1, S E1~C3).
+    The Marching Marble: the Marble goes forward through the centre (M E2-D3, M D3-E4, M E4-D5,
+      M D5-E6). It made the most Marble captures (2.6-2.9 per game in Batch A), and Defensive's
+      only win (vs Balanced, Marble +1) was the Marble walking up the board to finish with
+      M E6xG8#.
+
+
+  Expert with impatience and draw dislike added
+
+  224 games, 400-turn cap: Defensive vs Defensive and Balanced vs Balanced, 16 per preference
+  setting each, compared with the same matchups before the change.
+
+  Matchup                 Won   Repetition draws   No-break draws   Unfinished   Breaks per 100 turns
+  Balanced before         0     67                 12               33           2.4
+  Balanced after          1     4                  0                107          2.5
+  Defensive before*       0     0                  0                112          1.1
+  Defensive after         0     0                  1                111          1.2
+  (* first 400 turns of the 800-turn games)
+
+  - The draw dislike works as designed: Balanced stopped settling for repetition (67 draws to 4).
+    But it didn't turn those games into wins; they now run to the cap instead.
+  - Impatience shortens the long quiet stretches (turns spent 80+ moves without a break fell from
+    4% to 1%), so it does push the AI to act. What it does is trade a piece, which resets the
+    count, rather than build an attack that wins.
+  - Before the change, even Aggressive vs Aggressive left two-thirds of Expert games unfinished
+    at 400 turns. Making a Defensive or Balanced AI play like Aggressive therefore only gets it to
+    Aggressive's level, which still rarely wins against an equal opponent. Equal Expert AIs defend
+    well enough that the evaluation alone can't find a way through; winning needs a plan that's
+    deeper than the AI searches (see the "PROJECT END GAME" note in ai.js).
+
+
+  Expert with the Marble hunt and long-game impatience added
+
+  224 games, 800-turn cap (Defensive vs Defensive and Balanced vs Balanced, 16 per preference
+  setting each). Impatience now also builds with game length (from turn 150, fully by 300) and as
+  the board empties, and an impatient AI hunts the enemy Marble.
+
+  Matchup                  Won   Draws (repetition / no-break)   Hit cap   Average   Median   Under 400
+  Balanced, impatience*    1     4 / 0                            107       391       400      4%
+  Balanced, hunt           59    2 / 20                           31        552       507      29%
+  Defensive, before        0     0 / 3                            109       796       800      0%
+  Defensive, impatience*   0     0 / 1                            111       399       400      1%
+  Defensive, hunt          60    1 / 16                           35        582       585      22%
+  (* 400-turn cap, so their lengths stop at 400)
+
+  - The hunt turned stalled Expert games into decisive ones: wins went from 0-1 per 112 games
+    to about 60, and games hitting the cap fell from nearly all to about 30%.
+  - Wins cluster just after long-game impatience is fully on: 82 of the 119 wins came between
+    turns 300 and 499 (by length: 0-99: 0, 100s: 1, 200s: 9, 300s: 43, 400s: 39, 500s: 15,
+    600s: 8, 700s: 4). Starting it earlier should move wins earlier.
+  - Granite still finishes most games (82 of 119 wins), then the Marble (25).
+
+
+  Long-game impatience from turn 80 (fully by 200) instead of 150 (by 300)
+
+  Matchup (800-turn cap)   Won   Draws (no-break)   Hit cap   Average   Median   Under 400
+  Balanced, 150-300        59    22 (20)            31        552       507      29%
+  Balanced, 80-200         56    30 (30)            26        524       541      36%
+  Defensive, 150-300       60    17 (16)            35        582       585      22%
+  Defensive, 80-200        72    22 (22)            18        468       397      51%
+
+  Wins moved earlier (most now in turns 200-399), but 18-26 games per 112 still reach 800 turns.
+
+
+  Winning plays (247 decisive Expert games from the two hunt runs)
+
+  - The Granite team. 79% of Marble kills came from two or more Granites (or Granites and the
+    Marble), backed by a Slate (47%) or a third Granite/Marble (32%). A lone attacker makes 30%
+    of ordinary captures but only 2% of winning blows. Most common: Granite strikes with another
+    Granite and the Marble nearby; Granite strikes with two Granites and a Slate; Marble strikes
+    with two Granites. This matches the 2 Granites (or Granite + Marble) + supporting Slate
+    strategy found in human play.
+  - The net, not the chase. In 81% of wins the finishing piece was already in place; the winner's
+    previous turn moved a different piece to close an escape square (typical: G- G- Gx#). The
+    winner had about 4 pieces within two squares of the losing Marble before the final blow.
+  - The hunted Marble steps into it. In 60% of wins the loser's last move was a Marble move: with
+    its escapes closing, the Marble had to step somewhere and was broken there.
+  - Marbles that wander die. Losing Marbles were mostly caught mid-board (rows 4-5 from their own
+    home row), 57 on an edge, only 18 still on their home row. Edge and corner kills are the most
+    common exact finishes (G C1xA1#, G D1xB1#, M C1xA1#).
+  - Material converts. The winner had more pieces left in 201 of 247 wins (median 7 vs 3 pieces,
+    not counting Marbles).
+  - Basalts are the forgotten attackers. A capturing Basalt had sat unmoved for a median of 28
+    turns (57% for 20+ turns), against 4 for Granites, 6 for Slates and 2 for Marbles.
+  - Basalts are the usual sacrifice (166 of 344 sacrifices, then Granites 125, Slates 53).
+    Sacrifices roughly break even on average (95 won material, 143 even, 106 lost), so they're a
+    tactic for the right moment rather than a free gain.
+  - Falls as set-up: a Fallen Basalt stepping down the side (G- B!! Gx#, B! E6-D5-C4-B3) to
+    close an escape before the Granite strike.
+  - Most repeated sequences are still shuffles (G C1-D1 / G D1-C1, S C3~E1 / S E1~C3,
+    M E2-D3 / M D3-E2); the most common purposeful one is the opening M E1-E2, B C3-B4,
+    S A1~C3 (Marble Rise into Slate Leap).
+
+
+  New rules (2026-12-11): Basalts keep jumping after a fall(was actually an overlooked rule that was supposed to exist), the shuffle rule, wins on pieces
+
+  Rules in these runs: a Basalt that falls on a capture keeps jumping from where it lands; moving
+  one piece back and forth 10 turns in a row (Stenskreds included) calls the game, and the
+  shuffler loses if it has fewer pieces; a called game goes to a side with twice the other's
+  pieces; Stenskreds no longer reset the 100-move count (only breaking a piece does).
+
+  Expert (the same 14 set-ups and seeds as the 80-200 run, 800-turn cap)
+
+  Matchup             Won (on pieces)   Draws   Hit cap   Average   Median   Under 400
+  Balanced, before    56                30      26        524       541      36%
+  Balanced, now       74 (26)           36      2         397       372      56%
+  Defensive, before   72                22      18        468       397      51%
+  Defensive, now      87 (16)           24      1         402       381      55%
+
+  - Near-endless games are gone: 3 of 224 reached 800 turns (44 before).
+  - Most called games come from 100 moves without a break (36 wins on pieces, 55 draws), now that
+    Stenskreds no longer reset the count. Shuffling ended only 6 games: the AI knows the rule and
+    changes plan before the 10th shuffle. The same position three times ended 5.
+  - Shattering still decides most games: Granite 71, Marble 28, Basalt 11, Slate 7, crush 2.
+
+  Piece likes at Expert under the new rules (32 games each; score = wins + half of draws for the
+  side with the like; differences under about 0.1 are noise)
+
+  No likes 0.45   Basalt +1 0.55   +2 0.52   Granite +1 0.52   +2 0.38
+                  Slate +1 0.53    +2 0.42   Marble +1 0.34    +2 0.63
+
+  - Liking Basalts is no longer a losing plan: that side still loses more Basalts (6.3-6.7 per
+    game against 5.4-6.3) but scores about even or slightly better.
+  - Granite +2 is again the weakest (0.38; 0.33 in the run before): the Granite Wall holds but
+    doesn't win.
+  - The Marble +1 / +2 gap is too wide to be real at 32 games each; no conclusion.
+
+
+  The Back-row Boomerang (a Basalt that falls on a capture and keeps jumping)
+
+  Shape: B C7xE9!D9xB7. The Basalt captures onto the enemy's back row, steps aside, and jumps
+  straight back out diagonally over a piece on the enemy's second row. It can keep going:
+  B C7xE9!D9xF7xH5#, B A5xC3xE1!F1xD3#.
+
+  Chances per 1,000 turns, and how often the Marble was in reach:
+
+  Level    Before the AI knew the rule   With the rule known
+  Medium   1.4 (Marble in reach 47%)     0.9: Marble in reach 24 of 53, taken 45 (85%), won 21 games
+  Hard     1.0-1.7 (33-41%)              0.9: Marble in reach 2 of 55, taken 17 (31%), won 5 games
+  Expert   0.7 (9%)                      0.2: Marble in reach 0 of 23, taken 4, won none
+  (Medium and Hard: 384 games each; Expert: 288 games)
+
+  - It only ever broke Granites (41) and Marbles (26), the pieces that stand on the second row.
+    In 30 of 67 uses the defender's Marble was on its own second row.
+  - Viable against weaker play: at Medium it came up in 11% of games and won 5% of them outright.
+    Hard keeps its Marble out of it, and Expert stops the chance from arising at all. A tactic to
+    learn early, and a counter to learn soon after.
+  - The counter: the Fallen Basalt needs an empty square on your third row to land on, beyond the
+    piece it jumps. When an enemy Basalt can capture onto your back row, keep your Marble off your
+    second row, or keep that third-row square filled. A Basalt with a capture into your back row
+    is the warning sign.
+
+
+  How games are won at each level (new rules; Medium and Hard 384 games each, all four styles,
+  no likes; Expert 288 games)
+
+                                   Medium        Hard          Expert
+  Median length (turns)            133           150           382
+  Draws                            2%            6%            29%
+  Marble kills by a lone attacker  44%           27%           6%
+    by no Granite or Marble        20%           2%            0%
+    by 2+ Granites/Marble          23%           64%           88%
+  Finished by a capture chain      46%           25%           8%
+  Finished by a Basalt             21%           6%            5%
+  Losing Marble's last move into   55%           67%           55%
+    reach (loser's last turn)
+  Where the Marble died            rows 2-3 of   rows 4-6      anywhere; 32% on an
+                                   its own side  (mid-board)   edge, 13% at home
+  Sacrifices: won / lost material  48 / 105      141 / 110     78 / 96
+
+
+  Stenskred capture (tested as a simulation-only variant, then adopted into the game on 2026-12-11: a Slate may capture right after its Stenskred, then chain
+  as usual; Expert, the same seeds as the new-rules run, 128 games)
+
+                        Won   Draws   Hit cap   Average   Median   Under 400   Slate shatters
+  Without               88    38      2         382       353      62%         4
+  With                  88    38      2         404       389      53%         10
+
+  - Used 92 times in 128 games (about 0.7 per game), for example S G3~E5xG7 and S F4~D6xB8.
+  - Not overpowered: liking Slates scored 0.47 (+1) and 0.42 (+2), against 0.53 and 0.42
+    without it. Slates finish more games (10 against 4), but games aren't shorter.
+  - Not yet tested at Medium or Hard, where, like the Boomerang, it may matter more.
+
+
+  Breaks by piece, with and without the Boomerang and the Stenskred capture
+
+  Three rule sets on the same seeds and styles: today's rules with the fall chain switched off
+  ("no Boomerang"), today's rules ("now"), and today's rules plus the Stenskred capture ("+ strike").
+  Medium and Hard: 384 games each, all four styles, no likes. Expert: 128 games (Defensive and
+  Balanced; no likes, Slate +1, Slate +2, Granite +2). Breaks per game, both sides together:
+
+                     Medium                    Hard                      Expert
+                     no Boom   now   +strike   no Boom   now   +strike   no Boom   now   +strike
+  Basalt             3.74      3.69  3.64      4.49      4.28  4.08      3.05      3.01  3.00
+  Fallen Basalt      0.11      0.08  0.07      0.16      0.14  0.13      0.23      0.27  0.30
+  Boomerang          -         0.12  0.11      -         0.05  0.04      -         0.02  0.02
+  Slate              1.18      1.11  0.81      1.67      1.68  1.19      1.57      1.51  1.20
+  Slate strike       -         -     0.76      -         -     1.21      -         -     0.77
+  Granite            5.13      4.92  4.55      6.18      5.99  6.14      7.43      7.20  7.48
+  Marble             2.07      1.92  1.65      5.48      5.42  5.58      4.17      4.63  4.18
+  All breaks         12.3      11.9  11.6      18.0      17.6  18.4      16.5      16.6  17.0
+  (Crushes: 0.01-0.03 per game everywhere.)
+
+  Who delivers the Marble kill (share of kills):
+
+                     Medium                    Hard                      Expert
+                     no Boom   now   +strike   no Boom   now   +strike   no Boom   now   +strike
+  Granite            53%       50%   50%       47%       50%   50%       54%       58%   57%
+  Marble             20%       19%   17%       44%       40%   42%       23%       21%   24%
+  Basalt (any)       16%       21%   25%       4%        6%    4%        11%       13%   1%
+  Slate (any)        10%       9%    7%        4%        4%    4%        9%        6%    15%
+
+  - The Boomerang is rare (at most 1% of breaks) and doesn't take breaks from other pieces. Its
+    effect is the Marble kills it adds at Medium (21 of 376, 6%). Game length and results are
+    the same with and without it at every level.
+  - The Stenskred capture raises Slate breaks by about 30-45% (Medium 1.11 to 1.57 per game,
+    Hard 1.68 to 2.40, Expert 1.51 to 1.97). Some of that replaces ordinary Slate captures; the
+    rest comes mostly from Granites and Marbles. Granite still delivers half of all Marble kills.
+  - Game length, draws and how games end barely change at Medium and Hard. At Expert games run a
+    little longer (median 353 to 389).
+
+  The Slate strike in use:
+                                            Medium      Hard        Expert
+  Strikes per game                          0.60        0.90        0.72
+  Strike offered but the Slate stayed put   50          102         30
+  Striking Slate broken on the next turn    12%         12%         13%
+  Side with more strikes: won / lost        72 / 72     99 / 93     27 / 13
+
+  - Not overpowered at Medium or Hard: striking more often doesn't win more games. At Expert the
+    side with more strikes won twice as often, possibly because the side that's winning gets
+    more chances to strike; 40 games is too few to tell.
+  - A fifth to a quarter of strike chances are passed up, for example when the Stenskred square
+    protects another piece.
+  - The strike is rarely suicidal: 12-13% of striking Slates are broken on the reply, against
+    about 36% of captures in general.
+
+  Piece strength, compared with chess (breaks per piece per game with the Stenskred capture,
+  Basalt = 1; each side has 7 Basalts, 2 Slates, 4 Granites and 1 Marble):
+
+                     Chess value    Medium   Hard   Expert
+  Basalt             pawn 1         1        1      1
+  Slate              bishop 3       1.4      1.9    2.0
+  Granite            rook 5         2.3      2.4    3.8
+  Marble             queen 9        3.6      8.7    9.6
+
+  - Slate to Granite is close to bishop to rook (chess 0.6): 0.63 at Medium, 0.8 at Hard, 0.54 at
+    Expert with the strike, against 0.45, 0.56 and 0.42 without it.
+  - The Marble is queen-strength at Hard and Expert. At Medium it breaks less, because it is also
+    the piece you lose with (king and queen in one).
+  - Basalts are a little stronger than pawns (falls, crushes, the Boomerang, and the forgotten
+    Basalt). Breaks leave out the Slate's repositioning and protecting role, so its real value is
+    probably above these numbers.
+
+
+  AI piece values after adopting the Stenskred capture
+
+  Slate valued at 6 instead of 5 (one side at 6, the other at the default 5; same seeds and
+  styles as before; score = wins + half of draws for the side at 6, 0.50 = no difference):
+
+  Level    Games   Both at 5   One side at 6   Noise (+/-)
+  Medium   384     0.490       0.490           0.026
+  Hard     384     0.529       0.523           0.025
+  Expert   128     -           0.488           0.044
+
+  - No gain at any level. The side at 6 keeps its Slates slightly better (Expert: 1.2 lost per
+    game against 1.4) but doesn't win more. Slate stays at 5.
+
+  Why a Fallen Basalt is valued at 6 and a Basalt at 4 (per 1,000 turns a piece spends on the
+  board, new rules):
+
+           Breaks (Basalt / Fallen)   Marble kills (Basalt / Fallen)   Broken (Basalt / Fallen)
+  Medium   2.8 / 4.9                  0.09 / 2.0                       4.7 / 5.2
+  Hard     3.8 / 3.8                  0.02 / 0.5                       6.9 / 10.4
+  Expert   1.3 / 0.9                  0.00 / 0.12                      3.1 / 3.7
+
+  - A Fallen Basalt is a Marble threat: it has already broken through to the enemy's back rows,
+    where the Marble usually is, and it attacks backward from behind the defence. Per turn on
+    the board it kills Marbles 20-25 times as often as an ordinary Basalt at Medium and Hard.
+  - It pays for that with exposure (broken about 50% more often at Hard), and it's rare (3-10%
+    of all Basalt turns). Like a passed pawn in chess, it's worth more for where it stands, not
+    for how it moves.
+
+
+  Is the Fallen Basalt's value driving its statistics? (Basalt / Fallen / Slate values)
+
+  Both sides changed together (same seeds and styles as the baseline; per 1,000 turns a piece
+  spends on the board; Medium and Hard 384 games each):
+
+                          Basalts reaching the   Fallen Basalt: breaks /   Basalt: breaks /
+                          end row per game       Marble kills / broken     broken
+  Medium, 4 / 6 (now)     0.97                   4.6 / 2.1 / 4.7           2.9 / 4.9
+  Medium, Fallen at 4     0.90                   5.9 / 2.7 / 6.5           2.9 / 4.8
+  Medium, Basalt at 6     0.91                   4.2 / 1.9 / 4.8           2.3 / 4.2
+  Hard, 4 / 6 (now)       1.39                   3.1 / 0.25 / 9.2          3.6 / 7.1
+  Hard, Fallen at 4       1.31                   4.7 / 0.53 / 9.3          3.6 / 7.1
+  Hard, Basalt at 6       1.38                   3.1 / 0.47 / 9.8          3.7 / 7.3
+  (Expert, 16 games each, too few to read: end-row arrivals 3.4 now, 3.3 Fallen at 4, 2.6 Basalt at 6.)
+
+  - The Fallen Basalt's threat is real, not a product of its value. Valued the same as a Basalt
+    (4), it broke more and killed more Marbles, not fewer: the AI just used it more boldly and
+    lost it more often. It still killed Marbles far more often per turn than a Basalt.
+  - Valuing Basalts more (6) doesn't get more of them to the end row. At Medium the AI trades
+    them less (fewer breaks by and against Basalts) and slightly fewer arrive; at Hard nothing
+    changes. Protecting Basalts holds them back as much as it keeps them alive.
+
+  One side changed, the other on the current values (score = wins + half of draws for the
+  changed side; 0.50 = no difference; noise about +/-0.025):
+
+  Level    Both current   Fallen at 4   Basalt at 6   Basalt 4 / Fallen 5 / Slate 6
+  Medium   0.490          0.527         0.497         0.496
+  Hard     0.529          0.480         0.499         0.540
+  Expert   -              -             -             0.438 (16 games, too few to read)
+
+  - Fallen at 4 helps at Medium (bolder use pays against weak defence) and hurts at Hard (caution
+    pays), so neither 4 nor 6 is clearly right.
+  - Basalt at 6 changes nothing.
+  - Basalt 4 / Fallen 5 / Slate 6 plays the same as the current values at Medium and Hard. It
+    costs nothing in strength and puts the pieces in the intended order: Slate above Fallen
+    Basalt above Basalt (bishop, passed pawn, pawn).
