@@ -83,6 +83,13 @@ export function replayMoves(text) {
       steps.push({ before, move, after: state });
     }
 
+    if (state.strikeFrom && state.turn === color) {
+      // A Stenskred written without a capture: the Slate stayed put
+      const [y, x] = state.strikeFrom;
+      const before = state;
+      state = applyMove(state, [y, x, y, x]);
+      steps.push({ before, move: [y, x, y, x], after: state });
+    }
     if (state.turn === color) return fail("the turn isn't finished"); // incomplete jump chain or fallen basalt position not chosen
     const played = describeTurn(steps);
     if (played !== turn) return fail(`incorrect notation, it should be written ${played}`); // incorrect piece(e.g. B instead of S), movement type (e.g. -, ~, ^, or !), or missing event(# for shatter, or (lost) for lost basalt)

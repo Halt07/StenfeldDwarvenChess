@@ -6,6 +6,7 @@
 //             G A3xC5      break (capture); chains continue: G A3xC5xC3
 //             G A3xC5#     shatter (breaking the Marble)
 //             S C3~E5      Stenskred (jumping a friendly piece)
+//             S C3~E5xG7   Stenskred, then a capture from where it lands
 //             B D8-E9!F9   fall / return: moves to E9, then falls to F9
 //             B D8-E9^F9   crush: moves to E9, then falls onto the enemy
 //                          piece on F9 (B D8-E9^F9# if it's the Marble)
@@ -60,6 +61,7 @@ export function describeTurn(steps) {
 
   for (const { before, move, after } of steps) {
     const [y1, x1, y2, x2] = move;
+    if (y1 === y2 && x1 === x2) continue; // staying put after a Stenskred
 
     // Choosing where a falling/returning piece goes (or which piece it crushes)
     if (before.placeFrom) {

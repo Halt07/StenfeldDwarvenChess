@@ -16,6 +16,8 @@
 //                       // left or right (falling/returning), or null
 //     placeChains,      // whether that piece got there by a capture, so it
 //                       // keeps jumping after it lands if it can
+//     strikeFrom,       // [y, x] of a Slate that just made a Stenskred and
+//                       // may now capture from there, or null
 //     shuffles,         // per colour: { move, count }: that side's last turn,
 //                       // if it was a single plain step, and how many turns
 //                       // in a row it has moved a piece back and forth
@@ -24,7 +26,8 @@
 //     repeats,          // times the current position has occurred
 //   }
 // A move is [fromY, fromX, toY, toX]. Placing a falling or returning piece is
-// a move too: [y, x, y, x + 1] or [y, x, y, x - 1].
+// a move too: [y, x, y, x + 1] or [y, x, y, x - 1]. So is a Slate staying
+// put after a Stenskred instead of capturing: [y, x, y, x].
 
 export const BOARD_SIZE = 9;
 export const DRAW_AFTER = 100; // moves without a piece being broken (capture or crush)
@@ -157,7 +160,17 @@ export function validMoves(
 // Every move the player to move can make. In a capture chain, only the
 // chaining piece's jumps.
 export function legalMoves(state) {
-  const { board, turn, chainFrom, placeFrom } = state;
+  const { board, turn, chainFrom, placeFrom, strikeFrom } = state;
+  if (strikeFrom) {
+    // After a Stenskred: capture from the landing square, or stay there
+    const [y, x] = strikeFrom;
+    return [
+      ...validMoves(board, y, x, { jumpsOnly: true, inCaptureChain: true }).map(
+        ([toY, toX]) => [y, x, toY, toX]
+      ),
+      [y, x, y, x],
+    ];
+  }
   if (placeFrom) {
     const [y, x] = placeFrom;
     return fallTargets(board, y, x, board[y][x]).map((toX) => [y, x, y, toX]);
@@ -212,7 +225,7 @@ const SIDE = SQUARES * 11 * 2;
 const CHAIN = SIDE + 6; // turn keys use SIDE + 2 .. SIDE + 5
 const PLACE = CHAIN + SQUARES * 2;
 const PLACE_CHAINS = PLACE + SQUARES * 2;
-function positionKey({ board, turn, chainFrom, placeFrom, placeChains }) {
+function positionKey({ board, turn, chainFrom, placeFrom, placeChains, strikeFrom }) {
   let low = ZOBRIST[SIDE + turn * 2];
   let high = ZOBRIST[SIDE + turn * 2 + 1];
   for (let y = 0, i = 0; y < BOARD_SIZE; y++) {
@@ -224,6 +237,11 @@ function positionKey({ board, turn, chainFrom, placeFrom, placeChains }) {
         high ^= ZOBRIST[k + 1];
       }
     }
+  }
+  if (strikeFrom) {
+    const k = CHAIN + (strikeFrom[0] * BOARD_SIZE + strikeFrom[1]) * 2;
+    low ^= ZOBRIST[k] ^ ZOBRIST[PLACE_CHAINS + 2];
+    high ^= ZOBRIST[k + 1] ^ ZOBRIST[PLACE_CHAINS + 3];
   }
   if (chainFrom) {
     const k = CHAIN + (chainFrom[0] * BOARD_SIZE + chainFrom[1]) * 2;
@@ -316,6 +334,25 @@ function trackShuffle(state, color, move) {
 
 // Returns the state after playing `move`. Does not change `state`.
 export function applyMove(state, [fromY, fromX, toY, toX]) {
+  // The Slate stays put after its Stenskred instead of capturing; the turn
+  // ends (its shuffle count already includes the Stenskred)
+  if (state.strikeFrom && fromY === toY && fromX === toX) {
+    return recordPosition(
+      state,
+      {
+        board: state.board,
+        turn: opponent(state.turn),
+        turnsSinceEvent: state.turnsSinceEvent,
+        turnNumber: (state.turnNumber ?? 0) + 1,
+        chainFrom: null,
+        placeFrom: null,
+        placeChains: false,
+        strikeFrom: null,
+        shuffles: state.shuffles,
+      },
+      false
+    );
+  }
   const board = copyBoard(state.board);
   const piece = board[fromY][fromX];
   let turnsSinceEvent = state.turnsSinceEvent + 1;
@@ -341,6 +378,7 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
         chainFrom,
         placeFrom: null,
         placeChains: false,
+        strikeFrom: null,
         shuffles: trackShuffle(state, state.turn, null),
       },
       crush
@@ -375,7 +413,8 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   }
 
   // Jumps: an enemy piece is broken; a friendly piece (Slate) is left alone.
-  // A friendly jump (Stenskred) or shattering the Marble ends the turn. Only
+  // Shattering the Marble ends the turn; so does a friendly jump (Stenskred)
+  // unless the Slate can capture from where it lands (strikeFrom). Only
   // breaking a piece resets the draw count.
   const isJump = Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1;
   let chainBlocked = false;
@@ -402,17 +441,21 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   const capture = isJump && !chainBlocked;
   const chainFrom =
     capture && landedAt ? chainFromSquare(board, ...landedAt) : null;
+  // A Slate whose Stenskred lands where it can jump an enemy piece may
+  // capture straight away (then the chain continues as usual), or stay
+  const strikeFrom = stenskred ? chainFromSquare(board, toY, toX) : null;
 
   return recordPosition(
     state,
     {
       board,
-      turn: chainFrom || placeFrom ? state.turn : opponent(state.turn),
+      turn: chainFrom || placeFrom || strikeFrom ? state.turn : opponent(state.turn),
       turnsSinceEvent,
-      turnNumber: (state.turnNumber ?? 0) + (chainFrom || placeFrom ? 0 : 1),
+      turnNumber: (state.turnNumber ?? 0) + (chainFrom || placeFrom || strikeFrom ? 0 : 1),
       chainFrom,
       placeFrom,
       placeChains: placeFrom !== null && capture,
+      strikeFrom,
       // A plain step or a Stenskred is a whole turn; anything else resets
       // the count
       shuffles: trackShuffle(
@@ -448,6 +491,7 @@ export const newGame = () =>
   chainFrom: null,
   placeFrom: null,
   placeChains: false,
+  strikeFrom: null,
   shuffles: { [pieceTypes.red]: NO_SHUFFLE, [pieceTypes.black]: NO_SHUFFLE },
 }, true);
 
@@ -457,8 +501,8 @@ const hasMarble = (board, color) =>
 // Whether the player to move has any legal move. Stops at the first piece
 // that can move instead of listing every move.
 function hasAnyMove(state) {
-  const { board, turn, chainFrom, placeFrom } = state;
-  if (chainFrom || placeFrom) return legalMoves(state).length > 0;
+  const { board, turn, chainFrom, placeFrom, strikeFrom } = state;
+  if (chainFrom || placeFrom || strikeFrom) return legalMoves(state).length > 0;
   for (let y = 0; y < BOARD_SIZE; y++) {
     for (let x = 0; x < BOARD_SIZE; x++) {
       if (normalize(board[y][x]) === turn && validMoves(board, y, x).length) {

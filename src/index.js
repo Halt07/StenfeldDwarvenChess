@@ -606,6 +606,8 @@ let sketch = function (p) {
         status = crushing
           ? `${player}: choose which piece the ${kind} crushes.`
           : `${player}: move the ${kind} left or right.`;
+      } else if (state.strikeFrom) {
+        status = `${player}: break a piece with the Slate, or click the Slate to stay.`;
       } else {
         status = `${player} to move.`;
       }
@@ -693,6 +695,7 @@ let sketch = function (p) {
     section("Objective:", [
       "Shatter your opponent's Marble.",
       "Break pieces by jumping over them.",
+      "A Slate may break after a Stenskred.",
     ]);
     section("Fall & Crush:", [
       "A Basalt reaching the far end",
@@ -742,9 +745,10 @@ let sketch = function (p) {
     if (replaying()) return; // the replay plays both sides
     if (isAITurn()) return; // the AI's pieces aren't the player's to move
     if (y < 0 || y >= boardPieces || x < 0 || x >= boardPieces) return;
-    // During a capture chain, or while a falling/returning piece is placed,
-    // that piece stays selected
-    const pieceLocked = (state.chainFrom || state.placeFrom) !== null;
+    // During a capture chain, while a falling/returning piece is placed, or
+    // after a Stenskred that can capture, that piece stays selected
+    const pieceLocked =
+      (state.chainFrom || state.placeFrom || state.strikeFrom) !== null;
 
     if (selected && contains(validList, [y, x])) {
       // a highlighted square: usually empty, or an enemy piece a falling
@@ -787,10 +791,11 @@ let sketch = function (p) {
       renderHistory();
     }
 
-    const pending = state.chainFrom || state.placeFrom;
+    const pending = state.chainFrom || state.placeFrom || state.strikeFrom;
     if (pending) {
       // Capture chain: the same piece must jump again. Fall/return: the
-      // piece must move left or right (or choose a piece to crush).
+      // piece must move left or right (or choose a piece to crush). After a
+      // Stenskred: the Slate may capture, or stay (its own square).
       const [y, x] = pending;
       selected = [x, y];
       validList = targetsFrom(state, y, x);
