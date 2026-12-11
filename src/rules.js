@@ -295,7 +295,8 @@ const chainFromSquare = (board, y, x) =>
     : null;
 
 // Updates `color`'s shuffle count for its turn: `move` is the whole turn if
-// it was a single plain step, otherwise null (a capture, a fall, a chain)
+// it was a single plain step or Stenskred, otherwise null (a capture, a
+// fall, a chain)
 const NO_SHUFFLE = { move: null, count: 0 };
 function trackShuffle(state, color, move) {
   const shuffles = state.shuffles ?? {};
@@ -374,21 +375,24 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   }
 
   // Jumps: an enemy piece is broken; a friendly piece (Slate) is left alone.
-  // A friendly jump or shattering the Marble ends the turn.
+  // A friendly jump (Stenskred) or shattering the Marble ends the turn. Only
+  // breaking a piece resets the draw count.
   const isJump = Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1;
   let chainBlocked = false;
+  let stenskred = false;
   if (isJump) {
     const overY = (toY + fromY) / 2;
     const overX = (toX + fromX) / 2;
     const over = board[overY][overX];
     if (comparePieces(over, piece)) {
-      chainBlocked = true; // friendly jump
+      chainBlocked = true;
+      stenskred = true;
     } else {
       if (over === marbleOf(opponent(normalize(piece)))) chainBlocked = true;
       board[overY][overX] = pieceTypes.none;
       pieceGone = true;
+      turnsSinceEvent = 0;
     }
-    turnsSinceEvent = 0;
   }
 
   // After a capture the same piece must keep jumping while it can. A piece
@@ -409,11 +413,12 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
       chainFrom,
       placeFrom,
       placeChains: placeFrom !== null && capture,
-      // A plain step is a whole turn; anything else resets the count
+      // A plain step or a Stenskred is a whole turn; anything else resets
+      // the count
       shuffles: trackShuffle(
         state,
         state.turn,
-        !state.chainFrom && !isJump && !fallsOrReturns(piece, toY)
+        !state.chainFrom && (!isJump || stenskred) && !fallsOrReturns(piece, toY)
           ? [fromY, fromX, toY, toX]
           : null
       ),
