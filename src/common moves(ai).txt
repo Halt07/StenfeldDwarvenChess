@@ -75,7 +75,7 @@ Attacking
     median of 12-26 turns), and an unwatched Basalt walking into the back ranks finishes about 1 in
     5 beginner games.
   - Use falls as set-up. A Fallen Basalt stepping down the side can close an escape square right
-    before the Granite strike (G- B!! Gx#).
+    before the Granite strike (G- B!- Gx#).
 
 
 Tactics

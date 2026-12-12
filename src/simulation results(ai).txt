@@ -183,7 +183,7 @@ Simulation results
   - Basalts are the usual sacrifice (166 of 344 sacrifices, then Granites 125, Slates 53).
     Sacrifices roughly break even on average (95 won material, 143 even, 106 lost), so they're a
     tactic for the right moment rather than a free gain.
-  - Falls as set-up: a Fallen Basalt stepping down the side (G- B!! Gx#, B! E6-D5-C4-B3) to
+  - Falls as set-up: a Fallen Basalt stepping down the side (G- B!- Gx#, B! E6-D5-C4-B3) to
     close an escape before the Granite strike.
   - Most repeated sequences are still shuffles (G C1-D1 / G D1-C1, S C3~E1 / S E1~C3,
     M E2-D3 / M D3-E2); the most common purposeful one is the opening M E1-E2, B C3-B4,
@@ -442,3 +442,23 @@ Simulation results
 
   Adopted 2026-12-11: the AI's default values are now Basalt 4, Fallen Basalt 5, Slate 6 (Granite 8,
   Marble 100). The sections above that mention Fallen 6 / Slate 5 describe the earlier defaults.
+
+
+  Quicker wins (2026-12-11): the AI now scores a sooner win higher and a later loss less badly
+  (WIN + depth left), instead of every win scoring the same. Before, a move that still forced a
+  win a turn later tied with the winning move and was picked at random (seen in a game where
+  Black played G H8-H7 before the winning B! G8-H9^I9#). Same seeds and styles, 384 games each,
+  Basalt 4 / Fallen 5 / Slate 6:
+
+                       Shattered   On pieces   Draws   Median length   Wins that passed up an
+                                                                       immediate win first
+  Medium, before       97.4%       1.0%        1.6%    127             5 of 374 (blunders)
+  Medium, after        97.4%       1.0%        1.6%    127             5 of 374 (blunders)
+  Hard, before         87.0%       8.1%        4.9%    149             73 of 334 (2.0 turns each)
+  Hard, after          87.2%       7.8%        4.9%    148             9 of 335 (1.1 turns each)
+
+  - Hard finished 1 game in 5 a couple of turns late; now almost never. In the game above, Hard
+    took the immediate crush 3 times in 20 before the change and 19 in 20 after; Expert 7 and 20.
+  - Medium's games were identical: its shallow search rarely sees a delayed win to tie with, and
+    its few delays are its deliberate random blunders.
+  - Results and game lengths are otherwise unchanged.

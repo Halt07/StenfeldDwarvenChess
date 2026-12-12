@@ -12,7 +12,7 @@
 //                          piece on F9 (B D8-E9^F9# if it's the Marble)
 //             B C7xE9!F9   a capture that ends in a fall (or ^ for a crush)
 //             B C7xE9!F9xD7  a fall on a capture keeps jumping if it can
-//             B D8-E9 (lost)  a Basalt that falls with nowhere to go
+//             B D8-E9!!       a Basalt that falls with nowhere to go (lost)
 
 import { BOARD_SIZE, pieceTypes, comparePieces } from "./rules.js";
 
@@ -94,7 +94,7 @@ export function describeTurn(steps) {
         x >= 0 && x < BOARD_SIZE && before.board[y2][x] !== after.board[y2][x]
     );
     text +=
-      side === undefined ? " (lost)" : stepAside(before.board, y2, side);
+      side === undefined ? "!!" : stepAside(before.board, y2, side);
   }
   return text;
 }

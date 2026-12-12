@@ -25,20 +25,26 @@ G A3xC5xE7#
 Stenskred(Jumping a friendly piece):
 S C3~E5
 
+Stenskred with following Break:
+S C3~E5xC7
+
+Skredslag(Shattered Stenskred):
+s C3~E5xC7#
+
 Faldet(Fallen Basalt):
 B D8-E9!F9    B! C2-B1!C1
 
-Knusfald(Crush):
+Nusfald(Crush):
 B D8-E9^F9    B! C2-B1^C1
 
-Marmorknus(Shattered Crush):
+Marmornus(Shattered Crush):
 B D8-E9^F9#    B! C2-B1^C1#
 
-Breaking, then Faldet or Knusfald:
+Breaking, then Faldet or Nusfald:
 B C7xE9!F9    B C7xE9^F9
 
 Lost Basalt(Faldet with no free square or enemy piece beside it):
-B D8-E9 (lost)
+B D8-E9!!
 
 Turn Notation:
 1. B D2-E3  G G8-G7

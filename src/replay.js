@@ -19,8 +19,9 @@ import {
 import { describeTurn } from "./moveNotation.js";
 
 // A piece letter, a space, then squares joined by - x ~ ! ^ (each may end in
-// # for the Marble), optionally followed by " (lost)"
-const TURN = /(?<![\w!])(B!|[BSGM]) ([A-I][1-9]#?(?:[-x~!^][A-I][1-9]#?)+)( \(lost\))?/g;
+// # for the Marble), optionally followed by !! (a lost Basalt; the older
+// " (lost)" is read as !!)
+const TURN = /(?<![\w!])(B!|[BSGM]) ([A-I][1-9]#?(?:[-x~!^][A-I][1-9]#?)+)(!!| \(lost\))?/g;
 
 const square = (name) => [BOARD_SIZE - Number(name[1]), "ABCDEFGHI".indexOf(name[0])];
 
@@ -46,7 +47,7 @@ function whyIllegal(state, [fromY, fromX, toY, toX], color, from, to) {
 
 // Every turn written in the text, in order
 export const readTurns = (text) =>
-  [...text.replace(/^\s*\/\/.*$/gm, "").matchAll(TURN)].map((m) => m[0]);
+  [...text.replace(/^\s*\/\/.*$/gm, "").matchAll(TURN)].map((m) => m[0].replace(" (lost)", "!!"));
 
 // The moves ([fromY, fromX, toY, toX]) that play the written turns from the
 // start of a game, one per step: each jump of a capture chain and each fall
@@ -63,7 +64,7 @@ export function replayMoves(text) {
     const fail = (why) => ({ moves, turns: i, error: `${where}: ${why}` });
     if (gameResult(state) !== RESULT.playing) return fail("the game is already over");
 
-    const path = turn.split(" ")[1];
+    const path = turn.split(" ")[1].replace(/!!$/, ""); // a lost Basalt adds no step
     const squareNames = path.match(/[A-I][1-9]/g);
     const squares = squareNames.map(square);
     const separators = path.match(/[-x~!^]/g);
@@ -92,7 +93,7 @@ export function replayMoves(text) {
     }
     if (state.turn === color) return fail("the turn isn't finished"); // incomplete jump chain or fallen basalt position not chosen
     const played = describeTurn(steps);
-    if (played !== turn) return fail(`incorrect notation, it should be written ${played}`); // incorrect piece(e.g. B instead of S), movement type (e.g. -, ~, ^, or !), or missing event(# for shatter, or (lost) for lost basalt)
+    if (played !== turn) return fail(`incorrect notation, it should be written ${played}`); // incorrect piece(e.g. B instead of S), movement type (e.g. -, ~, ^, or !), or missing event(# for shatter, or !! for lost basalt)
     moves.push(...steps.map(({ move }) => move));
   }
   return { moves, turns: turns.length, error: null };

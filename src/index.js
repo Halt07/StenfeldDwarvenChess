@@ -576,12 +576,25 @@ let sketch = function (p) {
       shuffling: `${shufflerOf(state) === pieceTypes.red ? "Red" : "Black"} moved a piece back and forth ${SHUFFLE_LIMIT} turns in a row`,
     })[drawReason(state)];
 
-  // "Red wins", "Black wins on pieces (9 to 3): <why the game was called>",
-  // or "Draw: <why>"
+  // The name of a winning turn, from its notation: a crush that shatters
+  // the Marble (B D8-E9^F9#) is a Marmornus, a Slate breaking it after its
+  // Stenskred (S C3~E5xG7#) a Skredslag
+  const winName = (turn = "") => {
+    if (!turn.endsWith("#")) return null;
+    if (turn.includes("^")) return "Marmornus";
+    if (turn.startsWith("S ") && turn.includes("~") && turn.includes("x")) return "Skredslag";
+    return null;
+  };
+
+  // "Red wins", "Marmornus! Black wins", "Black wins on pieces (9 to 3):
+  // <why the game was called>", or "Draw: <why>"
   const resultText = (result) => {
     if (result === RESULT.draw) return `Draw: ${drawText()}`;
     const winner = result === RESULT.redWins ? "Red" : "Black";
-    if (!endedOnPieces(state)) return `${winner} wins`;
+    if (!endedOnPieces(state)) {
+      const name = winName(history[history.length - 1]);
+      return name ? `${name}! ${winner} wins` : `${winner} wins`;
+    }
     const counts = pieceCounts(state.board);
     const loser = result === RESULT.redWins ? pieceTypes.black : pieceTypes.red;
     return `${winner} wins on pieces (${counts[result]} to ${counts[loser]}): ${drawText()}`;
