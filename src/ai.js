@@ -269,7 +269,9 @@ function minimax(state, depth, color, style, alpha, beta) {
   const result = gameResult(state);
   if (result !== RESULT.playing) {
     if (result === RESULT.draw) return -style.drawDislike;
-    return result === color ? WIN : -WIN;
+    // A sooner win (more depth left) scores higher, and a later loss less
+    // badly, so the AI takes the quickest win and holds off a loss
+    return result === color ? WIN + depth : -(WIN + depth);
   }
   if (depth <= 1) return evaluateBoard(state.board, color, style);
 
