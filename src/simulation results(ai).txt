@@ -416,5 +416,29 @@ Simulation results
     costs nothing in strength and puts the pieces in the intended order: Slate above Fallen
     Basalt above Basalt (bishop, passed pawn, pawn).
 
+  How games end at each level (all runs under the new end-of-game rules, 2026-12-11)
+
+  Every game played with the shuffle rule and wins on pieces: 3,456 Medium, 3,456 Hard and 736
+  Expert games, combining the runs with and without the Boomerang and the Stenskred capture and
+  with the piece-value tests (none of those changed how games ended by more than a few percent).
+  Medium and Hard mix all four styles; Expert is Defensive and Balanced only, the slowest styles.
+
+  Level    Marble shattered   Won on pieces   Draw    Unfinished at 800   Median length
+  Medium   97.0%              0.7%            2.4%    0                   132 turns
+  Hard     87.6%              6.9%            5.5%    0                   152 turns
+  Expert   51.6%              18.3%           28.4%   1.6%                384 turns
+
+  Called games that went to a side on pieces: Medium 22% (23 of 105), Hard 56% (238 of 427),
+  Expert 39% (135 of 344).
+
+  - Most games end the way the game intends, with a shattered Marble: nearly all at Medium and
+    Hard, and just over half at Expert. Players weaker than Expert make more mistakes, so games
+    between human players should shatter at least as often.
+  - Almost all called games come from 100 moves without a break. Three identical positions
+    called 39 Hard wins on pieces and few others; shuffling ended only 17 games in all, since the
+    AI changes plan before the 10th shuffle.
+  - Expert's figures are probably on the low side: Defensive and Balanced are the styles most
+    likely to stall.
+
   Adopted 2026-12-11: the AI's default values are now Basalt 4, Fallen Basalt 5, Slate 6 (Granite 8,
   Marble 100). The sections above that mention Fallen 6 / Slate 5 describe the earlier defaults.
