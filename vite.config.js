@@ -7,6 +7,10 @@ export default defineConfig(({ command }) => ({
   base: command === "build" ? "/StenfeldDwarvenChess/" : "/",
   build: {
     chunkSizeWarningLimit: 700, // p5 alone is ~600 kB minified
+    // The game, and the Rules & Strategy Guide
+    rollupOptions: {
+      input: { main: "index.html", guide: "guide.html" },
+    },
   },
   server: {
     port: 1234, // the port CodeSandbox previews (.codesandbox/tasks.json)

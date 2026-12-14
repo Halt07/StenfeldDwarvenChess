@@ -224,7 +224,7 @@ Simulation results
   - The Marble +1 / +2 gap is too wide to be real at 32 games each; no conclusion.
 
 
-  The Back-row Boomerang (a Basalt that falls on a capture and keeps jumping)
+  The Avalanche (a Basalt that falls on a capture and keeps jumping)
 
   Shape: B C7xE9!D9xB7. The Basalt captures onto the enemy's back row, steps aside, and jumps
   straight back out diagonally over a piece on the enemy's second row. It can keep going:
@@ -277,13 +277,13 @@ Simulation results
   - Used 92 times in 128 games (about 0.7 per game), for example S G3~E5xG7 and S F4~D6xB8.
   - Not overpowered: liking Slates scored 0.47 (+1) and 0.42 (+2), against 0.53 and 0.42
     without it. Slates finish more games (10 against 4), but games aren't shorter.
-  - Not yet tested at Medium or Hard, where, like the Boomerang, it may matter more.
+  - Not yet tested at Medium or Hard, where, like the Avalanche, it may matter more.
 
 
-  Breaks by piece, with and without the Boomerang and the Stenskred capture
+  Breaks by piece, with and without the Avalanche and the Stenskred capture
 
   Three rule sets on the same seeds and styles: today's rules with the fall chain switched off
-  ("no Boomerang"), today's rules ("now"), and today's rules plus the Stenskred capture ("+ strike").
+  ("no Avalanche"), today's rules ("now"), and today's rules plus the Stenskred capture ("+ strike").
   Medium and Hard: 384 games each, all four styles, no likes. Expert: 128 games (Defensive and
   Balanced; no likes, Slate +1, Slate +2, Granite +2). Breaks per game, both sides together:
 
@@ -291,7 +291,7 @@ Simulation results
                      no Boom   now   +strike   no Boom   now   +strike   no Boom   now   +strike
   Basalt             3.74      3.69  3.64      4.49      4.28  4.08      3.05      3.01  3.00
   Fallen Basalt      0.11      0.08  0.07      0.16      0.14  0.13      0.23      0.27  0.30
-  Boomerang          -         0.12  0.11      -         0.05  0.04      -         0.02  0.02
+  Avalanche          -         0.12  0.11      -         0.05  0.04      -         0.02  0.02
   Slate              1.18      1.11  0.81      1.67      1.68  1.19      1.57      1.51  1.20
   Slate strike       -         -     0.76      -         -     1.21      -         -     0.77
   Granite            5.13      4.92  4.55      6.18      5.99  6.14      7.43      7.20  7.48
@@ -308,7 +308,7 @@ Simulation results
   Basalt (any)       16%       21%   25%       4%        6%    4%        11%       13%   1%
   Slate (any)        10%       9%    7%        4%        4%    4%        9%        6%    15%
 
-  - The Boomerang is rare (at most 1% of breaks) and doesn't take breaks from other pieces. Its
+  - The Avalanche is rare (at most 1% of breaks) and doesn't take breaks from other pieces. Its
     effect is the Marble kills it adds at Medium (21 of 376, 6%). Game length and results are
     the same with and without it at every level.
   - The Stenskred capture raises Slate breaks by about 30-45% (Medium 1.11 to 1.57 per game,
@@ -345,7 +345,7 @@ Simulation results
     Expert with the strike, against 0.45, 0.56 and 0.42 without it.
   - The Marble is queen-strength at Hard and Expert. At Medium it breaks less, because it is also
     the piece you lose with (king and queen in one).
-  - Basalts are a little stronger than pawns (falls, crushes, the Boomerang, and the forgotten
+  - Basalts are a little stronger than pawns (falls, crushes, the Avalanche, and the forgotten
     Basalt). Breaks leave out the Slate's repositioning and protecting role, so its real value is
     probably above these numbers.
 
@@ -419,7 +419,7 @@ Simulation results
   How games end at each level (all runs under the new end-of-game rules, 2026-12-11)
 
   Every game played with the shuffle rule and wins on pieces: 3,456 Medium, 3,456 Hard and 736
-  Expert games, combining the runs with and without the Boomerang and the Stenskred capture and
+  Expert games, combining the runs with and without the Avalanche and the Stenskred capture and
   with the piece-value tests (none of those changed how games ended by more than a few percent).
   Medium and Hard mix all four styles; Expert is Defensive and Balanced only, the slowest styles.
 

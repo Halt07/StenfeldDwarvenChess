@@ -29,7 +29,7 @@ Stenskred with following Break:
 S C3~E5xC7
 
 Skredslag(Shattered Stenskred):
-s C3~E5xC7#
+S C3~E5xC7#
 
 Faldet(Fallen Basalt):
 B D8-E9!F9    B! C2-B1!C1
@@ -47,5 +47,5 @@ Lost Basalt(Faldet with no free square or enemy piece beside it):
 B D8-E9!!
 
 Turn Notation:
-1. B D2-E3  G G8-G7
-2. S A1~C3  G G7-G6
+1. B C3-B4  G I7-H7
+2. S A1~C3  G H7-H6

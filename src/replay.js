@@ -1,5 +1,6 @@
-// Dev tool: turns a written-out game (move notation, see src/notation.txt)
-// back into the moves the board plays.
+// Turns a written-out game (move notation, see the Notation tab of
+// guide.html) back into the moves the board plays: the dev replay tool, and
+// the example boards in the Rules & Strategy Guide (src/miniBoard.js).
 //
 // The file can be laid out any way: one turn per line, the move list copied
 // from the page ("1.  G C1-D1  B G7-H6"), or turns separated by commas. Every
@@ -21,9 +22,9 @@ import { describeTurn } from "./moveNotation.js";
 // A piece letter, a space, then squares joined by - x ~ ! ^ (each may end in
 // # for the Marble), optionally followed by !! (a lost Basalt; the older
 // " (lost)" is read as !!)
-const TURN = /(?<![\w!])(B!|[BSGM]) ([A-I][1-9]#?(?:[-x~!^][A-I][1-9]#?)+)(!!| \(lost\))?/g;
+export const TURN = /(?<![\w!])(B!|[BSGM]) ([A-I][1-9]#?(?:[-x~!^][A-I][1-9]#?)+)(!!| \(lost\))?/g;
 
-const square = (name) => [BOARD_SIZE - Number(name[1]), "ABCDEFGHI".indexOf(name[0])];
+export const square = (name) => [BOARD_SIZE - Number(name[1]), "ABCDEFGHI".indexOf(name[0])];
 
 const colorName = (color) => (color === pieceTypes.red ? "Red" : "Black");
 
@@ -49,52 +50,60 @@ function whyIllegal(state, [fromY, fromX, toY, toX], color, from, to) {
 export const readTurns = (text) =>
   [...text.replace(/^\s*\/\/.*$/gm, "").matchAll(TURN)].map((m) => m[0].replace(" (lost)", "!!"));
 
+// Plays one written turn (e.g. "B C7xE9!F9xD7") from `state`, one move per
+// step: each jump of a capture chain and each fall choice is its own move, as
+// when it's played on the board. Checks every move is legal and that the turn
+// it makes is written the same way. Returns { state, steps } (steps:
+// { before, move, after }), or { error } saying why it can't be played.
+export function playTurn(state, turn) {
+  const path = turn.split(" ")[1].replace(/!!$/, ""); // a lost Basalt adds no step
+  const squareNames = path.match(/[A-I][1-9]/g);
+  const squares = squareNames.map(square);
+  const separators = path.match(/[-x~!^]/g);
+  const steps = [];
+  const color = state.turn;
+
+  for (const [k, separator] of separators.entries()) {
+    const move = [...squares[k], ...squares[k + 1]];
+    // A fall or crush is a move of its own only when the player chose the
+    // side; otherwise it happened automatically with the landing move
+    if ((separator === "!" || separator === "^") && !state.placeFrom) continue;
+    if (!legalMoves(state).some((legal) => legal.join() === move.join())) {
+      return { error: whyIllegal(state, move, color, squareNames[k], squareNames[k + 1]) };
+    }
+    const before = state;
+    state = applyMove(state, move);
+    steps.push({ before, move, after: state });
+  }
+
+  if (state.strikeFrom && state.turn === color) {
+    // A Stenskred written without a capture: the Slate stayed put
+    const [y, x] = state.strikeFrom;
+    const before = state;
+    state = applyMove(state, [y, x, y, x]);
+    steps.push({ before, move: [y, x, y, x], after: state });
+  }
+  if (state.turn === color) return { error: "the turn isn't finished" }; // incomplete jump chain or fallen basalt position not chosen
+  const played = describeTurn(steps);
+  if (played !== turn) return { error: `incorrect notation, it should be written ${played}` }; // incorrect piece(e.g. B instead of S), movement type (e.g. -, ~, ^, or !), or missing event(# for shatter, or !! for lost basalt)
+  return { state, steps };
+}
+
 // The moves ([fromY, fromX, toY, toX]) that play the written turns from the
-// start of a game, one per step: each jump of a capture chain and each fall
-// choice is its own move, as when it's played on the board. Checks every
-// move is legal and that the turn it makes is written the same way. If a
-// turn can't be played, `error` says which, and `moves` stop before it.
+// start of a game (see playTurn). If a turn can't be played, `error` says
+// which, and `moves` stop before it.
 export function replayMoves(text) {
   const turns = readTurns(text);
   const moves = [];
   let state = newGame();
 
   for (const [i, turn] of turns.entries()) {
-    const where = `turn ${i + 1} (${turn})`;
-    const fail = (why) => ({ moves, turns: i, error: `${where}: ${why}` });
+    const fail = (why) => ({ moves, turns: i, error: `turn ${i + 1} (${turn}): ${why}` });
     if (gameResult(state) !== RESULT.playing) return fail("the game is already over");
-
-    const path = turn.split(" ")[1].replace(/!!$/, ""); // a lost Basalt adds no step
-    const squareNames = path.match(/[A-I][1-9]/g);
-    const squares = squareNames.map(square);
-    const separators = path.match(/[-x~!^]/g);
-    const steps = [];
-    const color = state.turn;
-
-    for (const [k, separator] of separators.entries()) {
-      const move = [...squares[k], ...squares[k + 1]];
-      // A fall or crush is a move of its own only when the player chose the
-      // side; otherwise it happened automatically with the landing move
-      if ((separator === "!" || separator === "^") && !state.placeFrom) continue;
-      if (!legalMoves(state).some((legal) => legal.join() === move.join())) {
-        return fail(whyIllegal(state, move, color, squareNames[k], squareNames[k+1]));
-      }
-      const before = state;
-      state = applyMove(state, move);
-      steps.push({ before, move, after: state });
-    }
-
-    if (state.strikeFrom && state.turn === color) {
-      // A Stenskred written without a capture: the Slate stayed put
-      const [y, x] = state.strikeFrom;
-      const before = state;
-      state = applyMove(state, [y, x, y, x]);
-      steps.push({ before, move: [y, x, y, x], after: state });
-    }
-    if (state.turn === color) return fail("the turn isn't finished"); // incomplete jump chain or fallen basalt position not chosen
-    const played = describeTurn(steps);
-    if (played !== turn) return fail(`incorrect notation, it should be written ${played}`); // incorrect piece(e.g. B instead of S), movement type (e.g. -, ~, ^, or !), or missing event(# for shatter, or !! for lost basalt)
-    moves.push(...steps.map(({ move }) => move));
+    const played = playTurn(state, turn);
+    if (played.error) return fail(played.error);
+    state = played.state;
+    moves.push(...played.steps.map(({ move }) => move));
   }
   return { moves, turns: turns.length, error: null };
 }

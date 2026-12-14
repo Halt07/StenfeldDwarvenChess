@@ -24,9 +24,9 @@ import {
   targetsFrom,
   DRAW_AFTER,
   SHUFFLE_LIMIT,
-  REPEATS_FOR_DRAW,
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
+import { kingCorners, slateCorners, graniteCorners, returnCorners } from "./pieceShapes.js";
 import { replayMoves } from "./replay.js";
 
 /* GLOBAL VARIABLES */
@@ -236,50 +236,7 @@ let button;
 let playersSelect;
 let delaySelect;
 let sidePanel = null; // off-screen buffer: piece key and instructions
-const kingCorners = new Array(10);
-
-for (var i = 0; i < 10; i++) {
-  let theta = ((-18 + 36 * i) * Math.PI) / 180;
-  var scale = i % 2 === 0 ? 2 : 5;
-  kingCorners[i] = [
-    Math.cos(theta) / scale,
-    Math.sin(theta) / scale,
-  ];
-}
-
-const slateCorners = new Array(3);
-
-for (var i = 0; i < 3; i++) {
-  let theta = ((30 + 120 * i) * Math.PI) / 180;
-  var scale = 2;
-  slateCorners[i] = [
-    Math.cos(theta) / scale,
-    Math.sin(theta) / scale,
-  ];
-}
-
-const graniteCorners = new Array(4);
-
-for (var i = 0; i < 4; i++) {
-  let theta = ((-90 + 90 * i) * Math.PI) / 180;
-  var scale = i % 2 === 0 ? 2 : 5;
-  graniteCorners[i] = [
-    Math.cos(theta) / scale,
-    Math.sin(theta) / scale,
-  ];
-}
-
-const returnCorners = new Array(5);
-
-for (var i = 0; i < 5; i++) {
-  let theta = ((-90 + 72 * i) * Math.PI) / 180;
-  var scale = 5;
-  returnCorners[i] = [
-    Math.cos(theta) / scale,
-    Math.sin(theta) / scale,
-  ];
-}
-
+let guideLink = null; // the side panel's guide link: { top, bottom } in pixels
 let curWindowWidth, curWindowHeight;
 
 // Text sizes were designed for 80px squares; scale them with the board
@@ -349,7 +306,7 @@ let sketch = function (p) {
   };
 
   // Keyboard shortcuts: P opens or closes the AI preferences, A switches to
-  // AI vs AI, R resets. Ignored while typing in a field or with a modifier
+  // AI vs AI, R resets, G opens the Rules & Strategy Guide in a new tab. Ignored while typing in a field or with a modifier
   // key held (so Cmd+R still reloads the page).
   const shortcut = (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
@@ -362,6 +319,8 @@ let sketch = function (p) {
       if (playerMode !== "aiVsAi") setPlayerMode("aiVsAi");
     } else if (key === "r") {
       reset();
+    } else if (key === "g") {
+      window.open("guide.html", "_blank");
     } else {
       return;
     }
@@ -690,44 +649,58 @@ let sketch = function (p) {
       );
     }
 
-    // Instructions under the piece key, laid out top to bottom: each
-    // section a heading and lines of text
+    // Under the piece key: the objective, then a link to the guide for the
+    // full rules (the link's box is kept for mousePressed)
     const left = (boardPieces + 0.1) * squareSize;
+    const width = squareSize * 3.3;
     let y = 5 * squareSize; // the piece key fills the first five rows
-    const section = (heading, lines) => {
-      g.textSize(scaledText(18));
-      y += scaledText(19);
-      g.text(heading, left, y);
-      g.textSize(scaledText(14));
-      for (const line of lines) {
-        y += scaledText(15.5);
-        g.text(line, left + squareSize * 0.1, y);
+    // Writes text word-wrapped to the panel's width, one line at a time
+    const wrapped = (text, size, indent = 0) => {
+      g.textSize(scaledText(size));
+      let line = "";
+      const lines = [];
+      for (const word of text.split(" ")) {
+        const longer = line ? `${line} ${word}` : word;
+        if (line && g.textWidth(longer) > width - indent) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = longer;
+        }
       }
-      y += scaledText(5);
+      lines.push(line);
+      for (const l of lines) {
+        y += scaledText(size * 1.15);
+        g.text(l, left + indent, y);
+      }
     };
-    section("Objective:", [
+    wrapped("Objective:", 22);
+    for (const line of [
       "Shatter your opponent's Marble.",
       "Break pieces by jumping over them.",
-      "A Slate may break after a Stenskred.",
-    ]);
-    section("Fall & Crush:", [
-      "A Basalt reaching the far end",
-      "steps left or right onto a free",
-      "square and becomes Fallen.",
-      "Fallen Basalt rise the same way.",
-      "Crush: if neither space is free, it",
-      "lands on an enemy piece beside it,",
-      "removing both your opponent's",
-      "piece and your own.",
-    ]);
-    section("Game called:", [
-      `${DRAW_AFTER} moves without a break, the same`,
-      `board layout ${REPEATS_FOR_DRAW} times, or one piece`,
-      `moved back and forth ${SHUFFLE_LIMIT} turns in a row.`,
-      "Majority pieces wins; a shuffler with",
-      "fewer pieces loses; else a draw.",
-    ]);
+    ]) {
+      wrapped(line, 18, squareSize * 0.1);
+      y += scaledText(4); // a gap between the lines, as some wrap
+    }
+    y += scaledText(12);
+    g.fill("#0645ad");
+    const top = y;
+    wrapped("For a more in-depth look at the rules see the Rules & Strategy Guide", 18);
+    guideLink = { top: top + scaledText(4), bottom: y + scaledText(6) };
     return g;
+  };
+
+  // Over the side panel's guide link
+  const overGuideLink = () =>
+    guideLink !== null &&
+    p.mouseX >= boardSize &&
+    p.mouseX < p.width &&
+    p.mouseY >= guideLink.top &&
+    p.mouseY <= guideLink.bottom;
+
+  // A pointing hand over the guide link, as over a link on the page
+  p.mouseMoved = () => {
+    p.cursor(overGuideLink() ? "pointer" : "default");
   };
 
   p.draw = () => {
@@ -754,6 +727,11 @@ let sketch = function (p) {
   p.mousePressed = () => {
     const x = p.floor(p.mouseX / squareSize);
     const y = p.floor(p.mouseY / squareSize);
+    // The guide link under the piece key opens the guide in a new tab
+    if (overGuideLink()) {
+      window.open("guide.html", "_blank");
+      return;
+    }
     if (gameResult(state) !== RESULT.playing) return;
     if (replaying()) return; // the replay plays both sides
     if (isAITurn()) return; // the AI's pieces aren't the player's to move

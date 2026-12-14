@@ -47,7 +47,7 @@ Piece roles
   Compared with chess, by how much each piece breaks (with the Stenskred capture):
   - Basalt: the pawn, a little stronger. Each side has seven; they're the usual trade and the
     usual sacrifice, and a Basalt that reaches the far end becomes dangerous (falls, crushes, the
-    Boomerang).
+    Avalanche).
   - Fallen Basalt: a passed pawn. It has broken through to the enemy's back rows, where the
     Marble usually stands, and attacks backward from behind the defence. Per turn on the board it
     breaks the Marble far more often than an ordinary Basalt, but it's exposed and broken more.
@@ -80,7 +80,7 @@ Attacking
 
 Tactics
 
-  The Back-row Boomerang: B C7xE9!D9xB7
+  The Avalanche: B C7xE9!D9xB7
   - A Basalt captures onto the enemy's back row, steps aside, and immediately jumps back out over
     a piece on the enemy's second row. It can keep going: B C7xE9!D9xF7xH5#.
   - It only breaks pieces standing on the second row, which are usually Granites and the Marble.
@@ -114,7 +114,7 @@ Defending the Marble
     squares open before you need them.
   - Being chased is a bad sign: winners move their Marble less than losers.
   - Keep the Marble off your second row when an enemy Basalt can reach your back row (see the
-    Back-row Boomerang).
+    Avalanche).
 
 
 Endgame and called games
@@ -132,7 +132,7 @@ Endgame and called games
 What works at each level
 
   - Beginners (like Medium): lone raids, capture chains through a defender, the forgotten Basalt and
-    the Back-row Boomerang all win games. Games are short (a median of about 130 turns).
+    the Avalanche all win games. Games are short (a median of about 130 turns).
   - Intermediate (like Hard): the Marble roams and fights; build pairs of attackers, and sacrifices
     with a clear follow-up pay off best here.
   - Strong (like Expert): attacks need the full team and a closed net. Most of the game is about
