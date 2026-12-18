@@ -7,6 +7,7 @@ import {
   DEFAULT_STYLE,
   PIECE_KINDS,
   DEFAULT_PREFERENCES,
+  suggestMove,
 } from "./ai.js";
 import {
   BOARD_SIZE,
@@ -27,7 +28,7 @@ import {
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
 import { kingCorners, slateCorners, graniteCorners, returnCorners } from "./pieceShapes.js";
-import { replayMoves } from "./replay.js";
+import { replayMoves, square } from "./replay.js";
 
 /* GLOBAL VARIABLES */
 
@@ -233,6 +234,10 @@ let turnSteps = []; // { before, move, after } for the turn in progress
 let selected; // [x, y] of the selected piece
 let validList; // [y, x] squares the selected piece can move to
 let button;
+let hintButton;
+// The hint button's suggestion: { squares: Set of "y,x" keys, text }: the
+// whole suggested turn, shown until a move is made, or null
+let hint = null;
 let playersSelect;
 let delaySelect;
 let sidePanel = null; // off-screen buffer: piece key and instructions
@@ -244,6 +249,33 @@ const scaledText = (size) => (size * squareSize) / 80;
 
 // Whether the selected piece can move to (y, x)
 const isTarget = (y, x) => validList.some(([ty, tx]) => ty === y && tx === x);
+
+// Squares of the last move, highlighted on the board: every square the turn
+// in progress has passed through so far, else the last finished turn's. Read
+// from the move notation, which names each one (B C7xE9!D9xF7: C7, E9, D9,
+// F7), so falls and crushes are included.
+let moved = new Set(); // "y,x" keys, set by updateMoved before each redraw
+const updateMoved = () => {
+  const turn = turnSteps.length ? describeTurn(turnSteps) : history[history.length - 1];
+  moved = notationSquares(turn);
+};
+const wasMoved = (y, x) => moved.has(`${y},${x}`);
+// Squares named in a turn's notation (B C7xE9!D9xF7: C7, E9, D9, F7), as
+// "y,x" keys
+const notationSquares = (turn) =>
+  new Set((turn?.match(/[A-I][1-9]/g) ?? []).map((name) => square(name).join()));
+// Whether (y, x) is on the hint's path
+const isHint = (y, x) => hint !== null && hint.squares.has(`${y},${x}`);
+
+// Board colours: plain squares, and the last move's squares (a yellow tint)
+const SQUARE_COLORS = {
+  dark: [0x80, 0x80, 0x80],
+  light: [0xff, 0xff, 0xff],
+  movedDark: [0xa8, 0xa0, 0x3c],
+  movedLight: [0xf2, 0xee, 0x96],
+  hintDark: [0x4f, 0x7c, 0xc4],
+  hintLight: [0xa9, 0xcb, 0xf5],
+};
 
 //SKETCH FUNCTION
 let sketch = function (p) {
@@ -275,6 +307,10 @@ let sketch = function (p) {
     button.mousePressed(reset);
     button.attribute("title", "Reset (R)");
 
+    hintButton = p.createButton("Hint").parent("controls");
+    hintButton.mousePressed(showHint);
+    hintButton.attribute("title", "Suggest a move (H)");
+
     buildPreferencesTable();
 
     if (REPLAY_FILE) {
@@ -305,7 +341,8 @@ let sketch = function (p) {
   };
 
   // Keyboard shortcuts: P opens or closes the AI preferences, A switches to
-  // AI vs AI, R resets, G opens the Rules & Strategy Guide in a new tab. Ignored while typing in a field or with a modifier
+  // AI vs AI, R resets, H shows a hint, G opens the Rules & Strategy Guide in
+  // a new tab. Ignored while typing in a field or with a modifier
   // key held (so Cmd+R still reloads the page).
   const shortcut = (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
@@ -318,6 +355,8 @@ let sketch = function (p) {
       if (playerMode !== "aiVsAi") setPlayerMode("aiVsAi");
     } else if (key === "r") {
       reset();
+    } else if (key === "h") {
+      showHint();
     } else if (key === "g") {
       window.open("guide.html", "_blank");
     } else {
@@ -349,6 +388,7 @@ let sketch = function (p) {
     playersSelect,
     delaySelect,
     button,
+    hintButton,
   ];
 
   // Sizes the board, canvas and controls to fit the window
@@ -375,8 +415,8 @@ let sketch = function (p) {
     document.getElementById("history-title").style.fontSize = `${scaledText(20)}px`;
     document.getElementById("history-list").style.fontSize = `${scaledText(15)}px`;
 
-    // Controls centred under the 9-square board, 2.5 squares wide each: all
-    // three (Players, delay, Reset) fit on one row (7.8 squares with gaps)
+    // Controls centred under the 9-square board, on one row: the dropdowns
+    // 2.5 squares wide, the Reset and Hint buttons 1.7 (8.85 squares with gaps)
     const controls = document.getElementById("controls");
     controls.style.width = `${boardSize}px`;
     controls.style.gap = `${squareSize * 0.15}px`;
@@ -389,7 +429,8 @@ let sketch = function (p) {
     prefsPanel.style.fontSize = `${scaledText(16)}px`;
 
     for (const control of allControls()) {
-      control.size(squareSize * 2.5, squareSize * 0.8);
+      const wide = control === playersSelect || control === delaySelect;
+      control.size(squareSize * (wide ? 2.5 : 1.7), squareSize * 0.8);
       control.style("font-size", `${squareSize * 0.4}px`);
       control.style("padding", "0 4px");
       control.style("box-sizing", "border-box");
@@ -404,6 +445,7 @@ let sketch = function (p) {
     validList = [];
     history = [];
     turnSteps = [];
+    hint = null;
     replayStep = 0;
     renderHistory();
 
@@ -415,12 +457,15 @@ let sketch = function (p) {
 
   const drawBoard = (x, y) => {
     const target = isTarget(y, x);
+    const dark = (x + y) % 2 === 0;
     if (target) {
       p.fill(0, 0, 128);
-    } else if ((x + y) % 2 === 0) {
-      p.fill(0x80);
+    } else if (isHint(y, x)) {
+      p.fill(...(dark ? SQUARE_COLORS.hintDark : SQUARE_COLORS.hintLight));
+    } else if (wasMoved(y, x)) {
+      p.fill(...(dark ? SQUARE_COLORS.movedDark : SQUARE_COLORS.movedLight));
     } else {
-      p.fill(0xff);
+      p.fill(...(dark ? SQUARE_COLORS.dark : SQUARE_COLORS.light));
     }
     p.rect(
       x * squareSize + (x === 0 ? (x === boardPieces - 1 ? -1 : 1) : 0),
@@ -429,7 +474,7 @@ let sketch = function (p) {
       squareSize - (y === 0 || y === boardPieces - 1 ? 1 : 0)
     );
     // Grid coordinates
-    if ((x + y) % 2 === 0 || target) {
+    if (dark || target) {
       p.fill(0xff);
     } else {
       p.fill(0x80);
@@ -586,6 +631,7 @@ let sketch = function (p) {
     }
 
     if (REPLAY_FILE) status += `<br><small>${replayStatus()}</small>`;
+    if (hint) status += `<br><small>Hint: ${hint.text}</small>`;
     document.getElementById("status").innerHTML = status;
   };
 
@@ -704,6 +750,7 @@ let sketch = function (p) {
   };
 
   p.draw = () => {
+    updateMoved();
     p.clear();
     p.stroke("black");
     p.square(1, 1, boardSize - 2);
@@ -771,6 +818,7 @@ let sketch = function (p) {
   // Plays a move ([fromY, fromX, toY, toX]) and hands over to the AI if
   // it's the AI's turn next
   const makeMove = (move) => {
+    hint = null; // a hint is for the position it was asked in
     const before = state;
     state = applyMove(state, move);
 
@@ -838,6 +886,26 @@ let sketch = function (p) {
 
   const isAITurn = () =>
     !replaying() && PLAYER_MODES[playerMode].ai.includes(state.turn);
+
+  // Hint button (H): suggests a turn for the player to move and highlights
+  // every square on its path (a capture chain or fall in full). Only on a
+  // person's turn while playing. In the middle of a turn, it suggests the
+  // rest of it.
+  const showHint = () => {
+    if (gameResult(state) !== RESULT.playing || replaying() || isAITurn()) return;
+    const steps = [];
+    let next = state;
+    do {
+      const move = suggestMove(next);
+      const before = next;
+      next = applyMove(before, move);
+      steps.push({ before, move, after: next });
+    } while (next.turn === state.turn && gameResult(next) === RESULT.playing);
+    const text = describeTurn(steps);
+    hint = { squares: notationSquares(text), text };
+    updateStatus();
+    p.redraw();
+  };
 
   // If the AI is to move, plays its move after the chosen delay (or, when
   // replaying a file, the file's next move). Any move still waiting from

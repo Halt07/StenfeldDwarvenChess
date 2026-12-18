@@ -26,6 +26,9 @@ export const DIFFICULTIES = {
   expert: { label: "Expert", depth: 5, margin: 0, blunderChance: 0 },
 };
 export const DEFAULT_DIFFICULTY = "medium";
+// The hint button's search: Hard's depth, but always a best move (no
+// blunders, no margin)
+const HINT_LEVEL = { depth: DIFFICULTIES.hard.depth, margin: 0, blunderChance: 0 };
 
 // Play styles: how the AI scores a position (see evaluateBoard).
 //   threatPenalty: fraction of a piece's value lost while it can be broken
@@ -243,8 +246,10 @@ export function computerMove(
   };
   const { likes } = preferences;
   const mostLiked = Math.max(...Object.values(likes));
-  const { margin, blunderChance } = DIFFICULTIES[difficulty];
-  const depth = Math.max(2, DIFFICULTIES[difficulty].depth + style.depthChange);
+  // A difficulty's name, or its settings (as suggestMove passes)
+  const level = typeof difficulty === "string" ? DIFFICULTIES[difficulty] : difficulty;
+  const { margin, blunderChance } = level;
+  const depth = Math.max(2, level.depth + style.depthChange);
   const moves = legalMoves(state);
   if (random() < blunderChance) {
     return moves[Math.floor(random() * moves.length)];
@@ -289,6 +294,12 @@ export function computerMove(
   }
   return candidates[Math.floor(random() * candidates.length)][0];
 }
+
+// A suggested move ([fromY, fromX, toY, toX]) for the player to move, for the
+// hint button: a best move by Hard's search, Balanced style, default piece
+// values. Mid-turn (a capture chain or fall), the next step of the turn.
+export const suggestMove = (state, random = Math.random) =>
+  computerMove(state, state.turn, HINT_LEVEL, DEFAULT_STYLE, random);
 
 // Score of `state` from `color`'s point of view. `alpha` is the score the
 // maximizing side is already guaranteed, `beta` the minimizing side's;
