@@ -36,9 +36,9 @@ Feature ideas. ⬜ marks the ones not done yet.
     can be followed without reading the move list.
   - ⬜ Mark which pieces can move, e.g. pieces with a capture available, to teach mandatory chains
     and fall choices during play.
-  - ⬜ Step through a game by clicking a move in the move list to see the board at that point
+  - ✅ Step through a game by clicking a move in the move list to see the board at that point
     (the replay code already does most of this).
-  - ⬜ Copy a game as notation and load a pasted one: the dev replay tool for players, and a way
+  - ✅ Copy a game as notation and load a pasted one: the dev replay tool for players, and a way
     to share games.
   - ⬜ Keep the game in progress in localStorage (as the AI preferences already are), so a reload
     doesn't lose it.

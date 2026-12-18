@@ -10,6 +10,13 @@
       #history-list td:first-child { width: 1%; padding-left: 0; color: #777; text-align: right; }
       #history-list td:nth-child(2) { background: #f6d5d5; }
       #history-list td:nth-child(3) { background: #d9d9d9; }
+      /* Moves can be clicked to see the board after them (stepping through) */
+      #history-list td[data-turn] { cursor: pointer; }
+      #history-list td[data-turn]:hover { text-decoration: underline; }
+      #history-edit { flex: 1; resize: none; font: inherit; width: 100%; box-sizing: border-box; }
+      #history-edit[hidden] { display: none; }
+      #history-button { font-family: Bodoni; margin-top: 0.3em; }
+      #history-list td.viewing { outline: 2px solid #2f5fb3; outline-offset: -2px; font-weight: bold; }
       #preferences { flex-shrink: 0; font-family: Bodoni; box-sizing: border-box; }
       #preferences summary { cursor: pointer; text-align: center; }
       #preferences p { margin: 0.4em 0; }
@@ -43,6 +50,14 @@
       >
         <div id="history-title">Moves</div>
         <div id="history-list" style="overflow: auto; flex: 1;"></div>
+        <!-- The move list as text, to edit or paste a game (see editMoveList) -->
+        <textarea
+          id="history-edit"
+          hidden
+          spellcheck="false"
+          placeholder="Paste or type a game in move notation, e.g.&#10;1. B C3-D4  B G7-F6&#10;2. G A3-A4  B F6-E5&#10;then press Run game."
+        ></textarea>
+        <button id="history-button" type="button"></button>
       </div>
     </div>
     <!-- Controls under the board; AI preferences beside them, under the piece

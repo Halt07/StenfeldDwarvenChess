@@ -65,8 +65,14 @@ let aiTimer = null; // pending AI move (or replay move), cancelled on reset
 const REPLAY_FILE = import.meta.env.DEV
   ? import.meta.env.VITE_REPLAY_FILE?.trim().replace(/^\.?\//, "") || null
   : null;
-let replay = null; // { moves, turns, error } once the file is read
+// The game being replayed: the dev file once it's read, or a game pasted
+// into the move list (see editMoveList). { moves, turns, error } from
+// replayMoves, plus its name for the status line and the text it came from.
+// Null when there's none.
+let replay = null;
 let replayStep = 0; // index of the next move in replay.moves
+// Whether the move list is open as text to edit (see editMoveList)
+let editing = false;
 // Each AI player's difficulty, style, piece values and likes (see
 // DEFAULT_PREFERENCES in ai.js), edited in the "AI preferences" table and
 // kept between visits
@@ -231,6 +237,13 @@ function updatePreferencesEnabled() {
 let state; // game state from rules.js: board, turn, capture chain, draw count
 let history = []; // notation of each finished turn, Red's first
 let turnSteps = []; // { before, move, after } for the turn in progress
+let positions = []; // state after each finished turn: positions[0] is the start
+// Stepping through the game: the number of turns whose position is shown
+// (0: the start), or null to show the game as it stands. Only for looking:
+// the game carries on underneath, and board clicks wait until it's back.
+let viewing = null;
+// The state on the board: the one being looked at, or the game's
+const shownState = () => (viewing === null ? state : positions[viewing]);
 let selected; // [x, y] of the selected piece
 let validList; // [y, x] squares the selected piece can move to
 let button;
@@ -256,7 +269,9 @@ const isTarget = (y, x) => validList.some(([ty, tx]) => ty === y && tx === x);
 // F7), so falls and crushes are included.
 let moved = new Set(); // "y,x" keys, set by updateMoved before each redraw
 const updateMoved = () => {
-  const turn = turnSteps.length ? describeTurn(turnSteps) : history[history.length - 1];
+  let turn;
+  if (viewing !== null) turn = history[viewing - 1]; // the move that led there
+  else turn = turnSteps.length ? describeTurn(turnSteps) : history[history.length - 1];
   moved = notationSquares(turn);
 };
 const wasMoved = (y, x) => moved.has(`${y},${x}`);
@@ -323,6 +338,15 @@ let sketch = function (p) {
     }
 
     document.addEventListener("keydown", shortcut);
+    // The button under the move list: edit it as text, then run it
+    document.getElementById("history-button").addEventListener("click", () =>
+      editing ? runMoveList() : editMoveList()
+    );
+    // Clicking a move in the move list shows the board after it
+    document.getElementById("history-list").addEventListener("click", (event) => {
+      const cell = event.target.closest("td[data-turn]");
+      if (cell) viewTurn(Number(cell.dataset.turn));
+    });
 
     p.noLoop(); // only redraw when something changes
     resizeLayout();
@@ -335,20 +359,36 @@ let sketch = function (p) {
     playerMode = mode;
     playersSelect.selected(mode);
     updatePreferencesEnabled();
-    if (!REPLAY_FILE) return reset();
+    if (!REPLAY_FILE && !replay) return reset();
     scheduleAI();
     updateStatus();
   };
 
-  // Keyboard shortcuts: P opens or closes the AI preferences, A switches to
+  // Keyboard shortcuts: ← and → step through the game's positions, Home
+  // shows the start, End or Esc returns to the game (see viewTurn).
+  // P opens or closes the AI preferences, A switches to
   // AI vs AI, R resets, H shows a hint, G opens the Rules & Strategy Guide in
   // a new tab. Ignored while typing in a field or with a modifier
   // key held (so Cmd+R still reloads the page).
   const shortcut = (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target.closest?.("input, select, textarea")) return;
     const key = event.key.toLowerCase();
-    if (key === "p") {
+    // Holding an arrow keeps stepping; other keys act once
+    if (event.repeat && key !== "arrowleft" && key !== "arrowright") return;
+    if (key === "arrowleft") {
+      if (history.length === 0) return;
+      viewTurn(Math.max(0, (viewing ?? history.length) - 1));
+    } else if (key === "arrowright") {
+      if (viewing === null) return;
+      viewTurn(viewing + 1);
+    } else if (key === "home") {
+      if (history.length === 0) return;
+      viewTurn(0);
+    } else if (key === "end" || key === "escape") {
+      if (viewing === null) return;
+      viewTurn(null);
+    } else if (key === "p") {
       const panel = document.getElementById("preferences");
       panel.open = !panel.open;
     } else if (key === "a") {
@@ -374,14 +414,15 @@ let sketch = function (p) {
       if (!response.ok || type.includes("text/html")) {
         throw new Error("file not found in the project");
       }
-      replay = replayMoves(await response.text());
+      const text = await response.text();
+      replay = { ...replayMoves(text), name: REPLAY_FILE, text };
       if (replay.turns === 0 && !replay.error) {
         replay.error = "no moves found in the file";
       }
     } catch (e) {
-      replay = { moves: [], turns: 0, error: e.message };
+      replay = { moves: [], turns: 0, error: e.message, name: REPLAY_FILE, text: "" };
     }
-    reset();
+    startGame();
   };
 
   const allControls = () => [
@@ -414,6 +455,8 @@ let sketch = function (p) {
     historyPanel.style.paddingLeft = `${squareSize * 0.15}px`;
     document.getElementById("history-title").style.fontSize = `${scaledText(20)}px`;
     document.getElementById("history-list").style.fontSize = `${scaledText(15)}px`;
+    document.getElementById("history-edit").style.fontSize = `${scaledText(15)}px`;
+    document.getElementById("history-button").style.fontSize = `${scaledText(15)}px`;
 
     // Controls centred under the 9-square board, on one row: the dropdowns
     // 2.5 squares wide, the Reset and Hint buttons 1.7 (8.85 squares with gaps)
@@ -437,10 +480,22 @@ let sketch = function (p) {
     }
   };
 
+  // Reset: a new game. Closes the move list editor, and drops a pasted game
+  // (the dev replay file starts over instead).
   const reset = () => {
+    if (editing) closeEditor();
+    if (!REPLAY_FILE) replay = null;
+    startGame();
+  };
+
+  // Starts the game from the beginning: replaying `replay` first if there is
+  // one, then under the Players setting
+  const startGame = () => {
     console.log("Resetting Game");
     // initialize game
     state = newGame();
+    positions = [state];
+    viewing = null;
     selected = null;
     validList = [];
     history = [];
@@ -456,11 +511,12 @@ let sketch = function (p) {
   };
 
   const drawBoard = (x, y) => {
-    const target = isTarget(y, x);
+    const live = viewing === null; // moves and hints only on the game as it stands
+    const target = live && isTarget(y, x);
     const dark = (x + y) % 2 === 0;
     if (target) {
       p.fill(0, 0, 128);
-    } else if (isHint(y, x)) {
+    } else if (live && isHint(y, x)) {
       p.fill(...(dark ? SQUARE_COLORS.hintDark : SQUARE_COLORS.hintLight));
     } else if (wasMoved(y, x)) {
       p.fill(...(dark ? SQUARE_COLORS.movedDark : SQUARE_COLORS.movedLight));
@@ -490,14 +546,15 @@ let sketch = function (p) {
 
   // Finds a piece on the board and draws it
   const findAndDrawPiece = (x, y) => {
-    const piece = state.board[y][x];
+    const piece = shownState().board[y][x];
     drawPiece(x, y, piece);
   };
 
   // Draws the given piece at the coordinates provided in relation to squareSize,
   // onto the main canvas or onto an off-screen buffer `g`
   const drawPiece = (x, y, piece, g = p) => {
-    const [selectedX, selectedY] = selected || [];
+    // (no selection shown while stepping through the game)
+    const [selectedX, selectedY] = (viewing === null && selected) || [];
     if (selectedX === x && selectedY === y) {
       g.stroke(0xff);
       g.strokeWeight(5); // 3
@@ -630,8 +687,20 @@ let sketch = function (p) {
       }
     }
 
-    if (REPLAY_FILE) status += `<br><small>${replayStatus()}</small>`;
-    if (hint) status += `<br><small>Hint: ${hint.text}</small>`;
+    if (viewing !== null) {
+      // Stepping through: which position is shown, and how to get around
+      const side = viewing % 2 === 1 ? "Red" : "Black";
+      status =
+        viewing === 0
+          ? "Viewing the starting position."
+          : `Viewing turn ${viewing} of ${history.length}: ${side} ${history[viewing - 1]}.`;
+      status += "<br><small>← → step through the game, Home: the start, End or Esc: back to the game</small>";
+    }
+    if (editing) {
+      status = "Editing the move list: paste or type a game, then press Run game.";
+    }
+    if (replay || REPLAY_FILE) status += `<br><small>${replayStatus()}</small>`;
+    if (hint && viewing === null) status += `<br><small>Hint: ${hint.text}</small>`;
     document.getElementById("status").innerHTML = status;
   };
 
@@ -639,7 +708,7 @@ let sketch = function (p) {
   const replayStatus = () => {
     const escape = (text) =>
       text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    const name = escape(REPLAY_FILE);
+    const name = escape(replay?.name ?? REPLAY_FILE);
     if (!replay) return `Replay: loading ${name}`;
     const done = history.length;
     if (replayStep < replay.moves.length) {
@@ -779,6 +848,8 @@ let sketch = function (p) {
       window.open("guide.html", "_blank");
       return;
     }
+    if (viewing !== null) return; // looking at an earlier position
+    if (editing) return; // the game waits while the move list is edited
     if (gameResult(state) !== RESULT.playing) return;
     if (replaying()) return; // the replay plays both sides
     if (isAITurn()) return; // the AI's pieces aren't the player's to move
@@ -826,6 +897,7 @@ let sketch = function (p) {
     turnSteps.push({ before, move, after: state });
     if (state.turn !== before.turn) {
       history.push(describeTurn(turnSteps));
+      positions.push(state);
       turnSteps = [];
       renderHistory();
     }
@@ -855,16 +927,27 @@ let sketch = function (p) {
   // the result once the game is over. Keeps it scrolled to the newest move
   // unless the player has scrolled up to read earlier ones.
   const renderHistory = () => {
+    updateHistoryButton();
     const list = document.getElementById("history-list");
     const atBottom =
       list.scrollHeight - list.scrollTop - list.clientHeight < 5;
 
+    // Each move is clickable: it shows the position after it (data-turn: the
+    // number of turns played by then); the one being viewed is marked
     const table = document.createElement("table");
+    const moveCell = (row, i) => {
+      const cell = row.insertCell();
+      if (i >= history.length) return;
+      cell.textContent = history[i];
+      cell.dataset.turn = i + 1;
+      cell.title = "Show the board after this move";
+      if (viewing === i + 1) cell.classList.add("viewing");
+    };
     for (let i = 0; i < history.length; i += 2) {
       const row = table.insertRow();
       row.insertCell().textContent = `${i / 2 + 1}.`;
-      row.insertCell().textContent = history[i];
-      row.insertCell().textContent = history[i + 1] ?? "";
+      moveCell(row, i);
+      moveCell(row, i + 1);
     }
     list.replaceChildren(table);
 
@@ -875,14 +958,99 @@ let sketch = function (p) {
       list.append(line);
     }
 
-    if (atBottom) list.scrollTop = list.scrollHeight;
+    if (viewing !== null) list.querySelector(".viewing")?.scrollIntoView({ block: "nearest" });
+    else if (atBottom) list.scrollTop = list.scrollHeight;
+  };
+
+  // Shows the position after `turns` turns (0: the start), or the game as it
+  // stands for null or the latest turn
+  const viewTurn = (turns) => {
+    if (editing) return;
+    viewing = turns === null || turns >= history.length ? null : turns;
+    renderHistory();
+    updateStatus();
+    p.redraw();
+  };
+
+  /* EDITING THE MOVE LIST */
+
+  // The button under the move list: "Load/paste game" before any move,
+  // "Edit move list" once there are moves, "Run game" while editing
+  const updateHistoryButton = () => {
+    const button = document.getElementById("history-button");
+    if (editing) button.textContent = "Run game";
+    else if (history.length || turnSteps.length) button.textContent = "Edit move list";
+    else button.textContent = "Load/paste game";
+    button.title = editing
+      ? "Play this game from the start"
+      : "Edit the moves as text, or paste a game";
+  };
+
+  // The game as text for the editor: the move list, one numbered row per
+  // pair of turns, as the replay reader reads it. While a pasted game is
+  // still replaying, or it stopped at a turn it couldn't play and nothing has
+  // been played since, its own text instead, so a typo can be fixed.
+  const moveListText = () => {
+    if (
+      replay?.text &&
+      (replaying() || (replay.error && history.length === replay.turns && !turnSteps.length))
+    ) {
+      return replay.text;
+    }
+    const rows = [];
+    for (let i = 0; i < history.length; i += 2) {
+      rows.push(`${i / 2 + 1}.\t${history[i]}${history[i + 1] ? `\t${history[i + 1]}` : ""}`);
+    }
+    return rows.length ? `${rows.join("\n")}\n` : "";
+  };
+
+  // Opens the move list as text to edit or paste a game into. The game
+  // waits (no AI moves, replay moves or board clicks) until it's run.
+  const editMoveList = () => {
+    editing = true;
+    viewing = null;
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    const text = document.getElementById("history-edit");
+    text.value = moveListText();
+    text.hidden = false;
+    document.getElementById("history-list").hidden = true;
+    updateHistoryButton();
+    updateStatus();
+    p.redraw();
+    text.focus();
+  };
+
+  // Closes the editor and shows the move list again
+  const closeEditor = () => {
+    editing = false;
+    document.getElementById("history-edit").hidden = true;
+    document.getElementById("history-list").hidden = false;
+  };
+
+  // Run game: plays the edited text from the start, one move per AI delay,
+  // as a replay; then the game carries on under the Players setting. Empty
+  // text starts a new game.
+  const runMoveList = () => {
+    const text = document.getElementById("history-edit").value;
+    closeEditor();
+    const played = replayMoves(text);
+    if (played.turns === 0 && !played.error) {
+      replay = text.trim()
+        ? { ...played, error: "no moves found in the text", name: "the pasted game", text }
+        : null;
+    } else {
+      replay = { ...played, name: "the pasted game", text };
+    }
+    startGame();
   };
 
   /* AI FUNCTIONS */
 
   // Whether moves still come from the replay file (or it's still loading)
+  // Whether moves still come from a replay (or the dev file is still loading)
   const replaying = () =>
-    REPLAY_FILE !== null && (!replay || replayStep < replay.moves.length);
+    replay !== null ? replayStep < replay.moves.length : REPLAY_FILE !== null;
 
   const isAITurn = () =>
     !replaying() && PLAYER_MODES[playerMode].ai.includes(state.turn);
@@ -893,6 +1061,7 @@ let sketch = function (p) {
   // rest of it.
   const showHint = () => {
     if (gameResult(state) !== RESULT.playing || replaying() || isAITurn()) return;
+    if (viewing !== null || editing) return; // looking back, or editing the moves
     const steps = [];
     let next = state;
     do {
@@ -913,6 +1082,7 @@ let sketch = function (p) {
   const scheduleAI = () => {
     clearTimeout(aiTimer);
     aiTimer = null;
+    if (editing) return; // the game waits while the move list is edited
     if (replaying()) {
       if (!replay) return; // still loading
       aiTimer = setTimeout(() => {
