@@ -22,9 +22,9 @@ The optimization list. These are my original suggestions; ✅ marks the ones tha
     limit instead of a fixed depth. This is what would make depth 6 usable.
   - ✅ Tooling: Parcel 1 is deprecated, and Babel 7.2 and p5 1.3.0 are old. Moving to Vite or
     Parcel 2 is the suggestion.
-  - ⬜ Add the old-vs-new rules comparison test to the project as pnpm test
+  - ✅ Add the old-vs-new rules comparison test to the project as pnpm test
   - ✅ Remove the stale TODO comments at the top of ai.js
-  - ⬜ Commit the simulation harness, and add pnpm test (open on your list). Your simulation
+  - ✅ Commit the simulation harness, and add pnpm test (open on your list). Your simulation
   results rest on a script that isn't in the repo. Only check-guide.mjs is in scripts/.
   Committing it as something like pnpm simulate makes reruns repeatable after each rule
   change. Pair it with a small pnpm test that replays the files in replays/ and checks the

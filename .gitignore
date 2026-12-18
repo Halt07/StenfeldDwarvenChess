@@ -1,3 +1,6 @@
 .env.local
 dist
 node_modules
+
+# Simulation runs (pnpm simulate)
+sims/
