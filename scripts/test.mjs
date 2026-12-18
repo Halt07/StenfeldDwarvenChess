@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { replayMoves } from "../src/replay.js";
+import { replayMoves, rowName } from "../src/replay.js";
 import { newGame, applyMove, gameResult, RESULT } from "../src/rules.js";
 import { playGame, defaultSide } from "./sim/game.mjs";
 
@@ -126,7 +126,7 @@ for (const [name, now] of Object.entries(actual.ai)) {
   } else if (i === -1) {
     fail(`AI game ${name}`, `${before.length} turns before, ${now.length} now`);
   } else {
-    fail(`AI game ${name}`, `turn ${i + 1} was ${before[i] ?? "(none)"}, now ${now[i]}`);
+    fail(`AI game ${name}`, `${rowName(i)} was ${before[i] ?? "(none)"}, now ${now[i]}`);
   }
 }
 

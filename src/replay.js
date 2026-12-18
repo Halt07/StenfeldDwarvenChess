@@ -26,6 +26,12 @@ export const TURN = /(?<![\w!])(B!|[BSGM]) ([A-I][1-9]#?(?:[-x~!^][A-I][1-9]#?)+
 
 export const square = (name) => [BOARD_SIZE - Number(name[1]), "ABCDEFGHI".indexOf(name[0])];
 
+// Where a turn sits in the move list, from its index in the game (0: Red's
+// first): "row 4, Red". The move list numbers rows (a Red and a Black
+// turn), so messages name turns the same way.
+export const rowName = (index) =>
+  `row ${Math.floor(index / 2) + 1}, ${index % 2 === 0 ? "Red" : "Black"}`;
+
 const colorName = (color) => (color === pieceTypes.red ? "Red" : "Black");
 
 // Why a move that isn't legal was refused, as far as the board shows it:
@@ -98,7 +104,7 @@ export function replayMoves(text) {
   let state = newGame();
 
   for (const [i, turn] of turns.entries()) {
-    const fail = (why) => ({ moves, turns: i, error: `turn ${i + 1} (${turn}): ${why}` });
+    const fail = (why) => ({ moves, turns: i, error: `${rowName(i)} (${turn}): ${why}` });
     if (gameResult(state) !== RESULT.playing) return fail("the game is already over");
     const played = playTurn(state, turn);
     if (played.error) return fail(played.error);

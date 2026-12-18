@@ -28,7 +28,7 @@ import {
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
 import { kingCorners, slateCorners, graniteCorners, returnCorners } from "./pieceShapes.js";
-import { replayMoves, square } from "./replay.js";
+import { replayMoves, square, rowName } from "./replay.js";
 
 /* GLOBAL VARIABLES */
 
@@ -689,11 +689,10 @@ let sketch = function (p) {
 
     if (viewing !== null) {
       // Stepping through: which position is shown, and how to get around
-      const side = viewing % 2 === 1 ? "Red" : "Black";
       status =
         viewing === 0
           ? "Viewing the starting position."
-          : `Viewing turn ${viewing} of ${history.length}: ${side} ${history[viewing - 1]}.`;
+          : `Viewing ${rowName(viewing - 1)}: ${history[viewing - 1]}.`;
       status += "<br><small>← → step through the game, Home: the start, End or Esc: back to the game</small>";
     }
     if (editing) {
@@ -712,13 +711,13 @@ let sketch = function (p) {
     if (!replay) return `Replay: loading ${name}`;
     const done = history.length;
     if (replayStep < replay.moves.length) {
-      return `Replay of ${name}: turn ${done} of ${replay.turns}`;
+      return `Replay of ${name}: ${rowName(done)} of ${Math.ceil(replay.turns / 2)} rows`;
     }
     const players = PLAYER_MODES[playerMode].label;
     if (replay.error) {
-      return `Replay of ${name} stopped: ${escape(replay.error)}. Continuing from turn ${done + 1} (${players})`;
+      return `Replay of ${name} stopped: ${escape(replay.error)}. Continuing from there (${players})`;
     }
-    return `Replay of ${name} finished: ${done} turns. Continuing (${players})`;
+    return `Replay of ${name} finished: ${Math.ceil(done / 2)} rows. Continuing (${players})`;
   };
 
   p.windowResized = () => {
