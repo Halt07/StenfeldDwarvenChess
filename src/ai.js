@@ -6,6 +6,7 @@ import {
   opponent,
   marbleOf,
   validMoves,
+  forEachMove,
   legalMoves,
   applyMove,
   gameResult,
@@ -196,6 +197,31 @@ function impatientStyle(style, level) {
 const WIN = 1000;
 const EPSILON = 1e-9;
 
+// How promising a move looks before searching it: the value of the enemy
+// piece it breaks (shattering the Marble highest, by `values`), else 0. A
+// capture jumps an enemy piece; a falling/returning Basalt placed onto an
+// enemy piece crushes it.
+function capturedValue(state, [fromY, fromX, toY, toX], values) {
+  const { board } = state;
+  const enemy = opponent(normalize(board[fromY][fromX]));
+  let victim = pieceTypes.none;
+  if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
+    victim = board[(toY + fromY) / 2][(toX + fromX) / 2];
+  } else if (state.placeFrom) {
+    victim = board[toY][toX];
+  }
+  return normalize(victim) === enemy ? values[KIND_OF[victim]] : 0;
+}
+
+// The moves, best-looking captures first (otherwise in their usual order).
+// Alpha-beta gives the same scores in any order, but it prunes far more when
+// it meets the best moves early, and captures usually are.
+function orderedMoves(state, moves, values) {
+  const keyed = moves.map((move) => [capturedValue(state, move, values), move]);
+  if (keyed.every(([value]) => value === 0)) return moves;
+  return keyed.sort((a, b) => b[0] - a[0]).map(([, move]) => move);
+}
+
 //TO DO: PROJECT END GAME
 
 // Picks a move for `color` in `state` using minimax with alpha-beta
@@ -229,10 +255,12 @@ export function computerMove(
   // Search each move. Scores above alpha are exact, so setting alpha just
   // below (best - window) gives exact scores for every move within the window
   // while still pruning the rest. Each move's score then gets the bonus for
-  // the piece it moves (so alpha allows for the biggest bonus).
-  const scored = [];
+  // the piece it moves (so alpha allows for the biggest bonus). Captures are
+  // searched first, which prunes more, but `scored` keeps the moves' usual
+  // order, so the random pick among equal moves is unaffected.
+  const scored = new Array(moves.length);
   let best = -Infinity;
-  for (const move of moves) {
+  for (const move of orderedMoves(state, moves, style.values)) {
     const next = applyMove(state, move);
     const liked = likes[pieceKind(state.board[move[0]][move[1]])];
     const value =
@@ -244,7 +272,7 @@ export function computerMove(
         best - window - mostLiked - EPSILON,
         Infinity
       ) + liked;
-    scored.push([move, value]);
+    scored[moves.indexOf(move)] = [move, value];
     best = Math.max(best, value);
   }
 
@@ -278,7 +306,7 @@ function minimax(state, depth, color, style, alpha, beta) {
   const maximizing = state.turn === color;
   let best = maximizing ? -Infinity : Infinity;
 
-  for (const move of legalMoves(state)) {
+  for (const move of orderedMoves(state, legalMoves(state), style.values)) {
     const next = applyMove(state, move);
     const value = minimax(
       next,
@@ -338,17 +366,57 @@ const findPiece = (board, piece) => {
 const distance = ([y1, x1], y2, x2) =>
   Math.max(Math.abs(y1 - y2), Math.abs(x1 - x2));
 
+// Filled by surveyBoard for evaluateBoard, which uses them straight away
+// (reused rather than allocated for every position scored)
+const mobility = new Int8Array(BOARD_SIZE * BOARD_SIZE); // moves per piece
+const jumpedBy = new Int8Array(BOARD_SIZE * BOARD_SIZE); // colours jumping over it
+
+// Works out every piece's moves once: how many it has (mobility), and which
+// squares it can jump over (jumpedBy, a bit per colour: pieceTypes.red and
+// .black are 1 and 2). A piece can be broken next move exactly when the
+// other colour's bit is set on its square: what isThreatened finds, without
+// working out each neighbour's moves again for every piece.
+function surveyBoard(board) {
+  jumpedBy.fill(0);
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    for (let j = 0; j < BOARD_SIZE; j++) {
+      const piece = board[i][j];
+      if (!piece) continue;
+      surveyed.y = i;
+      surveyed.x = j;
+      surveyed.side = normalize(piece);
+      surveyed.count = 0;
+      forEachMove(board, i, j, surveyMove);
+      mobility[i * BOARD_SIZE + j] = surveyed.count;
+    }
+  }
+}
+// The piece surveyBoard is on, for surveyMove (one function for every piece,
+// so scoring a position allocates nothing)
+const surveyed = { y: 0, x: 0, side: 0, count: 0 };
+function surveyMove(toY, toX, jump) {
+  surveyed.count++;
+  if (jump) {
+    const overY = (toY + surveyed.y) / 2;
+    const overX = (toX + surveyed.x) / 2;
+    jumpedBy[overY * BOARD_SIZE + overX] |= surveyed.side;
+  }
+}
+
 function evaluateBoard(board, color, style) {
   let score = 0;
   const enemy = opponent(color);
   const ownMarble = findPiece(board, marbleOf(color));
   const enemyMarble = findPiece(board, marbleOf(enemy));
+  surveyBoard(board);
+  // Whether the piece at (y, x) can be broken by `by` next move
+  const breakable = (y, x, by) => (jumpedBy[y * BOARD_SIZE + x] & by) !== 0;
 
   // Pressure on the enemy Marble
   if (
     style.attackMarble &&
     enemyMarble &&
-    isThreatened(board, enemyMarble[0], enemyMarble[1], enemy)
+    breakable(enemyMarble[0], enemyMarble[1], color)
   ) {
     score += style.attackMarble;
   }
@@ -362,10 +430,10 @@ function evaluateBoard(board, color, style) {
       let val = style.values[KIND_OF[piece]];
 
       // Bonus for mobility
-      val += validMoves(board, i, j).length * 0.5;
+      val += mobility[i * BOARD_SIZE + j] * 0.5;
 
       // Less likable if immediate danger
-      if (sign === 1 && isThreatened(board, i, j, color)) {
+      if (sign === 1 && breakable(i, j, enemy)) {
         val -= val * style.threatPenalty;
       }
 

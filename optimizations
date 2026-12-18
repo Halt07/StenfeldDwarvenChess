@@ -7,13 +7,15 @@ The optimization list. These are my original suggestions; ✅ marks the ones tha
     rules and the two files no longer import each other
   - ✅ Remove dead code (redList, blackList, the commented-out allMoves)
   - ✅ Page title and package name; resize dividing by 8 instead of 9
-  - ⬜ Replace the JSON.stringify-based contains() in drawing and clicks with a simple array check
+  - ✅ Replace the JSON.stringify-based contains() in drawing and clicks with a simple array check
   - ✅ Draw the static piece key and instructions once into an off-screen buffer
     (p.createGraphics()) instead of on every redraw
   - ⬜ AI speed:
-    - Make the leaf scoring cheaper: evaluateBoard currently calls validMoves and isThreatened for
+    - ✅ Make the leaf scoring cheaper: evaluateBoard currently calls validMoves and isThreatened for
       every piece.
-    - Search captures first, so pruning cuts more of the search.
+    - ✅ Search captures first, so pruning cuts more of the search.
+    - Add a transposition table keyed on the Zobrist position keys rules.js already makes for
+      repetition, so positions reached by different move orders aren't searched again.
     - Apply and undo moves in place instead of copying the board, or store the board in a flat
       Int8Array(81).
   - ⬜ Run the AI in a Web Worker so the page doesn't freeze while it thinks, possibly with a time
@@ -22,3 +24,29 @@ The optimization list. These are my original suggestions; ✅ marks the ones tha
     Parcel 2 is the suggestion.
   - ⬜ Add the old-vs-new rules comparison test to the project as pnpm test
   - ✅ Remove the stale TODO comments at the top of ai.js
+  - ⬜ Commit the simulation harness, and add pnpm test (open on your list). Your simulation
+  results rest on a script that isn't in the repo. Only check-guide.mjs is in scripts/.
+  Committing it as something like pnpm simulate makes reruns repeatable after each rule
+  change. Pair it with a small pnpm test that replays the files in replays/ and checks the
+  results haven't changed. That's a cheap guard for rules.js, which has been changing a lot.
+Feature ideas. ⬜ marks the ones not done yet.
+  - ⬜ Undo / take back. The game state is immutable and turnSteps keeps each move's before and
+    after, so this is easy. Against the AI, undo steps back two turns.
+  - ⬜ Highlight the last move's start and end squares, so AI moves (chains and falls especially)
+    can be followed without reading the move list.
+  - ⬜ Mark which pieces can move, e.g. pieces with a capture available, to teach mandatory chains
+    and fall choices during play.
+  - ⬜ Step through a game by clicking a move in the move list to see the board at that point
+    (the replay code already does most of this).
+  - ⬜ Copy a game as notation and load a pasted one: the dev replay tool for players, and a way
+    to share games.
+  - ⬜ Keep the game in progress in localStorage (as the AI preferences already are), so a reload
+    doesn't lose it.
+  - ⬜ Hint button: ask the AI (at Hard) for a suggested move.
+  - ⬜ Phone and touch layout: the body is fixed at 1000px. On narrow screens, put the move list
+    and preferences under the board.
+  - ⬜ Sound and animation: a short slide when a piece moves and a sound when one breaks, so AI vs
+    AI games are easier to follow.
+  - ⬜ Bigger projects: online play between two people (needs a small server or peer-to-peer
+    connection), and a puzzle mode ("Red to shatter the Marble in 2") built from the guide's
+    board scripts and the tactics in common moves(ai).txt.

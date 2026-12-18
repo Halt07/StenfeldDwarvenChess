@@ -59,22 +59,22 @@ export const RESULT = {
   draw: 3,
 };
 
-// Maps any piece to its colour (pieceTypes.red or pieceTypes.black)
-export const normalize = (piece) => {
-  switch (piece) {
-    case pieceTypes.redMarble:
-    case pieceTypes.redSlate:
-    case pieceTypes.redGranite:
-    case pieceTypes.redReturn:
-      return pieceTypes.red;
-    case pieceTypes.blackMarble:
-    case pieceTypes.blackSlate:
-    case pieceTypes.blackGranite:
-    case pieceTypes.blackReturn:
-      return pieceTypes.black;
-  }
-  return piece;
-};
+// Maps any piece to its colour (pieceTypes.red or pieceTypes.black); empty
+// stays empty. A table lookup, as the AI asks this millions of times.
+const COLOR_OF = [
+  pieceTypes.none,
+  pieceTypes.red, // red
+  pieceTypes.black, // black
+  pieceTypes.red, // redMarble
+  pieceTypes.black, // blackMarble
+  pieceTypes.red, // redSlate
+  pieceTypes.black, // blackSlate
+  pieceTypes.red, // redGranite
+  pieceTypes.black, // blackGranite
+  pieceTypes.red, // redReturn
+  pieceTypes.black, // blackReturn
+];
+export const normalize = (piece) => COLOR_OF[piece] ?? piece;
 export const comparePieces = (a, b) => normalize(a) === normalize(b);
 export const opponent = (color) =>
   color === pieceTypes.red ? pieceTypes.black : pieceTypes.red;
@@ -90,10 +90,14 @@ export const copyBoard = (board) => board.map((row) => row.slice());
 /* MOVEMENT */
 
 // How each piece moves, as [kind, nX, nY] directions:
-//   step   - moves one square, or jumps an enemy piece
-//   slate  - like step, but may also jump a friendly piece (Stenskred),
+//   STEP   - moves one square, or jumps an enemy piece
+//   SLATE  - like step, but may also jump a friendly piece (Stenskred),
 //            except in the middle of a capture chain
-//   attack - only jumps an enemy piece, never steps
+//   ATTACK - only jumps an enemy piece, never steps
+// (numbers rather than names, as they're compared in every move search)
+const STEP = 0;
+const SLATE = 1;
+const ATTACK = 2;
 const UP = -1;
 const DOWN = 1;
 const forward = (kind, nY) => [
@@ -109,16 +113,16 @@ const orthogonals = (kind) => [
 ];
 
 const movePatterns = {
-  [pieceTypes.red]: forward("step", UP),
-  [pieceTypes.black]: forward("step", DOWN),
-  [pieceTypes.redMarble]: [...diagonals("step"), ...orthogonals("step")],
-  [pieceTypes.blackMarble]: [...diagonals("step"), ...orthogonals("step")],
-  [pieceTypes.redSlate]: diagonals("slate"),
-  [pieceTypes.blackSlate]: diagonals("slate"),
-  [pieceTypes.redGranite]: [...diagonals("attack"), ...orthogonals("step")],
-  [pieceTypes.blackGranite]: [...diagonals("attack"), ...orthogonals("step")],
-  [pieceTypes.redReturn]: forward("step", DOWN),
-  [pieceTypes.blackReturn]: forward("step", UP),
+  [pieceTypes.red]: forward(STEP, UP),
+  [pieceTypes.black]: forward(STEP, DOWN),
+  [pieceTypes.redMarble]: [...diagonals(STEP), ...orthogonals(STEP)],
+  [pieceTypes.blackMarble]: [...diagonals(STEP), ...orthogonals(STEP)],
+  [pieceTypes.redSlate]: diagonals(SLATE),
+  [pieceTypes.blackSlate]: diagonals(SLATE),
+  [pieceTypes.redGranite]: [...diagonals(ATTACK), ...orthogonals(STEP)],
+  [pieceTypes.blackGranite]: [...diagonals(ATTACK), ...orthogonals(STEP)],
+  [pieceTypes.redReturn]: forward(STEP, DOWN),
+  [pieceTypes.blackReturn]: forward(STEP, UP),
 };
 
 // Squares [toY, toX] the piece at (y, x) can move to.
@@ -131,16 +135,28 @@ export function validMoves(
   x,
   { jumpsOnly = false, inCaptureChain = false } = {}
 ) {
-  const piece = board[y][x];
   const valid = [];
-  for (const [kind, nX, nY] of movePatterns[piece] || []) {
+  forEachMove(board, y, x, (toY, toX) => valid.push([toY, toX]), jumpsOnly, inCaptureChain);
+  return valid;
+}
+
+// Calls visit(toY, toX, jump) for each square validMoves would list, in the
+// same order, without building the list: for the AI, which only counts
+// moves and looks for jumps in every position it scores. `jump` is whether
+// the move jumps a piece (the one halfway between).
+export function forEachMove(board, y, x, visit, jumpsOnly = false, inCaptureChain = false) {
+  const piece = board[y][x];
+  const patterns = movePatterns[piece];
+  if (!patterns) return;
+  for (let p = 0; p < patterns.length; p++) {
+    const [kind, nX, nY] = patterns[p];
     const overY = y + nY;
     const overX = x + nX;
     if (!inBounds(overY, overX)) continue;
 
     const over = board[overY][overX];
     if (over === pieceTypes.none) {
-      if (kind !== "attack" && !jumpsOnly) valid.push([overY, overX]);
+      if (kind !== ATTACK && !jumpsOnly) visit(overY, overX, false);
       continue;
     }
 
@@ -150,11 +166,10 @@ export function validMoves(
       continue;
 
     const friendly = comparePieces(over, piece);
-    if (!friendly || (kind === "slate" && !inCaptureChain)) {
-      valid.push([landY, landX]);
+    if (!friendly || (kind === SLATE && !inCaptureChain)) {
+      visit(landY, landX, true);
     }
   }
-  return valid;
 }
 
 // Every move the player to move can make. In a capture chain, only the

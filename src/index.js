@@ -242,9 +242,8 @@ let curWindowWidth, curWindowHeight;
 // Text sizes were designed for 80px squares; scale them with the board
 const scaledText = (size) => (size * squareSize) / 80;
 
-const contains = (a, obj) => {
-  return JSON.stringify(a).includes(JSON.stringify(obj));
-};
+// Whether the selected piece can move to (y, x)
+const isTarget = (y, x) => validList.some(([ty, tx]) => ty === y && tx === x);
 
 //SKETCH FUNCTION
 let sketch = function (p) {
@@ -415,7 +414,8 @@ let sketch = function (p) {
   };
 
   const drawBoard = (x, y) => {
-    if (contains(validList, [y, x])) {
+    const target = isTarget(y, x);
+    if (target) {
       p.fill(0, 0, 128);
     } else if ((x + y) % 2 === 0) {
       p.fill(0x80);
@@ -429,7 +429,7 @@ let sketch = function (p) {
       squareSize - (y === 0 || y === boardPieces - 1 ? 1 : 0)
     );
     // Grid coordinates
-    if ((x + y) % 2 === 0 || contains(validList, [y, x])) {
+    if ((x + y) % 2 === 0 || target) {
       p.fill(0xff);
     } else {
       p.fill(0x80);
@@ -741,7 +741,7 @@ let sketch = function (p) {
     const pieceLocked =
       (state.chainFrom || state.placeFrom || state.strikeFrom) !== null;
 
-    if (selected && contains(validList, [y, x])) {
+    if (selected && isTarget(y, x)) {
       // a highlighted square: usually empty, or an enemy piece a falling
       // Basalt can crush
       const [selectedX, selectedY] = selected;
