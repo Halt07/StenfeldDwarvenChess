@@ -21,11 +21,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Building and deploying are separate jobs (GitHub's recommended layout for Pages), so the
+  # deploy starts once the upload has finished and is listed
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -47,8 +45,20 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          # Upload dist folder
           path: "./dist"
+          # One name per attempt: a re-run keeps the earlier attempt's upload, and two uploads
+          # with the same name make the deploy fail
+          name: github-pages-${{ github.run_attempt }}
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
