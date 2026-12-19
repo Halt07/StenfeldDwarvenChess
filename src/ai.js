@@ -27,7 +27,7 @@ export const DIFFICULTIES = {
   medium: { label: "Medium", depth: 3, margin: 2, blunderChance: 0.15 },
   hard: { label: "Hard", depth: 4, margin: 2, blunderChance: 0.05 },
   advanced: { label: "Advanced", depth: 4, margin: 1, blunderChance: 0.01 },
-  expert: { label: "Expert", depth: 5, margin: 1, blunderChance: 0.03 },
+  expert: { label: "Expert", depth: 5, margin: 1, blunderChance: 0.03 }, //possibly switch to blunder 0.02 to get a slightly more even split between advanced and champion(0.29 and 0.21 over 0.38 and 0.11)
   champion: { label: "Champion", depth: 5, margin: 0, blunderChance: 0 },
 };
 export const DEFAULT_DIFFICULTY = "medium";
