@@ -12,7 +12,8 @@
 //                    sides the same style unless --a / --b say otherwise.
 //   --a SPEC         side A's changes from the defaults, e.g.
 //   --b SPEC           "like.granite=2,value.fallen=6" or "style=aggressive,level=advanced"
-//                    (keys: level, style, like.<piece>, value.<piece>; pieces:
+//                    (keys: level, style, like.<piece>, value.<piece>, and
+//                    margin / blunder to override the level's; pieces:
 //                    basalt, fallen, slate, granite, marble). A plays Red in
 //                    even-numbered games and Black in odd ones.
 //   --cap N          stop a game unfinished after N turns [800]
@@ -270,10 +271,15 @@ function summary(records) {
   const groups = new Map();
   for (const r of records) {
     const [aSide, bSide] = r.aColor === "red" ? [r.red, r.black] : [r.black, r.red];
+    // A level with any margin/blunder override, e.g. "hard (margin 1.5)"
+    const levelOf = (side) => {
+      const changes = ["margin", "blunder"].filter((k) => side[k] !== undefined).map((k) => `${k} ${side[k]}`);
+      return changes.length ? `${side.level} (${changes.join(", ")})` : side.level;
+    };
     const key =
-      aSide.style === bSide.style && aSide.level === bSide.level
-        ? `${aSide.level}, ${aSide.style}`
-        : `A ${aSide.level} ${aSide.style} vs B ${bSide.level} ${bSide.style}`;
+      aSide.style === bSide.style && levelOf(aSide) === levelOf(bSide)
+        ? `${levelOf(aSide)}, ${aSide.style}`
+        : `A ${levelOf(aSide)} ${aSide.style} vs B ${levelOf(bSide)} ${bSide.style}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }

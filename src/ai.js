@@ -25,7 +25,7 @@ export const DIFFICULTIES = {
   novice: { label: "Novice", depth: 2, margin: 4, blunderChance: 0.6 },
   easy: { label: "Easy", depth: 2, margin: 3, blunderChance: 0.4 },
   medium: { label: "Medium", depth: 3, margin: 2, blunderChance: 0.15 },
-  hard: { label: "Hard", depth: 4, margin: 2, blunderChance: 0.07 },
+  hard: { label: "Hard", depth: 4, margin: 2, blunderChance: 0.05 },
   advanced: { label: "Advanced", depth: 4, margin: 1, blunderChance: 0.01 },
   expert: { label: "Expert", depth: 5, margin: 0, blunderChance: 0 },
 };

@@ -60,6 +60,13 @@ export function applySpec(side, spec = "") {
         throw new Error(`unknown style "${value}" (${Object.keys(STYLES).join(", ")})`);
       }
       result.style = value;
+    } else if (key === "margin" || key === "blunder") {
+      // Overrides one setting of the side's level (see DIFFICULTIES)
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0 || (key === "blunder" && n > 1)) {
+        throw new Error(`"${part}": ${value} isn't a ${key === "blunder" ? "chance from 0 to 1" : "number 0 or more"}`);
+      }
+      result[key] = n;
     } else if (/^(like|likes|value)\./.test(key)) {
       const [field, kind] = key.split(".");
       if (!Object.hasOwn(PIECE_KINDS, kind)) {
@@ -69,7 +76,7 @@ export function applySpec(side, spec = "") {
       if (!Number.isFinite(n)) throw new Error(`"${part}": ${value} isn't a number`);
       result[field === "value" ? "value" : "likes"][kind] = n;
     } else {
-      throw new Error(`unknown setting "${key}" (level, style, like.<piece>, value.<piece>)`);
+      throw new Error(`unknown setting "${key}" (level, style, margin, blunder, like.<piece>, value.<piece>)`);
     }
   }
   return result;
@@ -119,8 +126,12 @@ export function playGame({ seed, red, black, cap = 800 }) {
   let steps = [];
 
   while (gameResult(state) === RESULT.playing && state.turnNumber < cap) {
-    const { level, style, value, likes } = sides[state.turn];
-    const move = computerMove(state, state.turn, level, style, random, { value, likes });
+    const { level, style, value, likes, margin, blunder } = sides[state.turn];
+    // The level's settings, with any margin/blunder override
+    const settings = { ...DIFFICULTIES[level] };
+    if (margin !== undefined) settings.margin = margin;
+    if (blunder !== undefined) settings.blunderChance = blunder;
+    const move = computerMove(state, state.turn, settings, style, random, { value, likes });
     const before = state;
     state = applyMove(state, move);
     steps.push({ before, move, after: state });
