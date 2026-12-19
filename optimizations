@@ -43,8 +43,9 @@ Feature ideas. ⬜ marks the ones not done yet.
   - ⬜ Keep the game in progress in localStorage (as the AI preferences already are), so a reload
     doesn't lose it.
   - ✅ Hint button: ask the AI (at Advanced) for a suggested move.
-  - ⬜ Phone and touch layout: the body is fixed at 1000px. On narrow screens, put the move list
-    and preferences under the board.
+  - ✅ Phone and touch layout: on narrow screens (phones upright) the move list and AI preferences
+    go under the buttons, and the page has a viewport tag. Still to do: the piece key's text is
+    tiny on a phone.
   - ⬜ Sound and animation: a short slide when a piece moves and a sound when one breaks, so AI vs
     AI games are easier to follow.
     - ✅ Sounds (src/sounds): synthesized, with recorded Break and Illegal move sounds from

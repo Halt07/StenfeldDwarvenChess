@@ -499,44 +499,66 @@ let sketch = function (p) {
     curWindowWidth = window.innerWidth;
     curWindowHeight = window.innerHeight;
     const minDim = Math.min(curWindowWidth, curWindowHeight);
-    // Board (9 squares) + piece key (3.5) + move list (4) must fit the width
-    squareSize = Math.min(
+    // Wide: board (9 squares) + piece key (3.5) + move list must fit the width.
+    // Narrow: the move list goes under the controls, so only the board and
+    // key must fit; used when that makes the board bigger (phones upright).
+    const wideSquare = Math.min(
       (2 * minDim) / 3 / boardPieces,
       (curWindowWidth - 40) / (boardPieces + 3.5 + historyPanelSize)
     );
+    const narrowSquare = Math.min(
+      (2 * curWindowHeight) / 3 / boardPieces,
+      (curWindowWidth - 24) / (boardPieces + 3.5)
+    );
+    const narrow = narrowSquare > wideSquare;
+    document.body.classList.toggle("narrow", narrow);
+    document.body.classList.toggle("wide", !narrow);
+    squareSize = narrow ? narrowSquare : wideSquare;
     pieceSize = (squareSize * 3) / 4;
     boardSize = boardPieces * squareSize;
-    p.resizeCanvas(boardSize + squareSize * 3.5, boardSize);
+    const canvasWidth = boardSize + squareSize * 3.5;
+    p.resizeCanvas(canvasWidth, boardSize);
+    // Text outside the board: as the board scales, but readable on a phone
+    const panelText = (size) => (narrow ? Math.max(scaledText(size), size * 0.9) : scaledText(size));
+    const layout = document.getElementById("layout");
+    layout.style.gridTemplateColumns = narrow
+      ? `${canvasWidth}px`
+      : `${boardSize}px ${squareSize * 3.5}px ${squareSize * historyPanelSize}px`;
     if (sidePanel) sidePanel.remove(); // rebuilt at the new size on next draw
     sidePanel = null;
 
-    // Move list beside the piece key, as tall as the board, scrolling
+    // Move list: beside the piece key and as tall as the board; or, narrow,
+    // under the controls and as wide as the board and key. It scrolls.
     const historyPanel = document.getElementById("history");
-    historyPanel.style.width = `${squareSize * historyPanelSize}px`;
-    historyPanel.style.height = `${boardSize}px`;
+    historyPanel.style.width = narrow ? `${canvasWidth}px` : `${squareSize * historyPanelSize}px`;
+    historyPanel.style.height = narrow ? `${Math.max(squareSize * 6, 180)}px` : `${boardSize}px`;
     historyPanel.style.paddingLeft = `${squareSize * 0.15}px`;
-    document.getElementById("history-title").style.fontSize = `${scaledText(20)}px`;
-    document.getElementById("history-list").style.fontSize = `${scaledText(15)}px`;
-    document.getElementById("history-edit").style.fontSize = `${scaledText(15)}px`;
-    document.getElementById("history-button").style.fontSize = `${scaledText(15)}px`;
+    historyPanel.style.marginTop = narrow ? `${squareSize / 4}px` : "0";
+    document.getElementById("history-title").style.fontSize = `${panelText(20)}px`;
+    document.getElementById("history-list").style.fontSize = `${panelText(15)}px`;
+    document.getElementById("history-edit").style.fontSize = `${panelText(15)}px`;
+    document.getElementById("history-button").style.fontSize = `${panelText(15)}px`;
 
     // Controls centred under the 9-square board, on one row: the dropdowns
-    // 2.5 squares wide, the Reset and Hint buttons 1.7 (8.85 squares with gaps)
+    // 2.5 units wide, the Reset and Hint buttons 1.7 (8.85 units with gaps).
+    // A unit is a square, or narrow, a ninth of the board and key, so the
+    // buttons are big enough to tap.
+    const unit = narrow ? canvasWidth / 9 : squareSize;
     const controls = document.getElementById("controls");
-    controls.style.width = `${boardSize}px`;
-    controls.style.gap = `${squareSize * 0.15}px`;
+    controls.style.width = narrow ? `${canvasWidth}px` : `${boardSize}px`;
+    controls.style.gap = `${unit * 0.15}px`;
     controls.style.marginTop = `${squareSize / 4}px`;
-    // Piece preferences, right of the controls: under the piece key and
-    // move list, and as wide as both
+    // Piece preferences: right of the controls, under the piece key and move
+    // list and as wide as both; or, narrow, under the move list
     const prefsPanel = document.getElementById("preferences");
-    prefsPanel.style.width = `${squareSize * (3.5 + historyPanelSize)}px`;
+    prefsPanel.style.width = narrow ? `${canvasWidth}px` : `${squareSize * (3.5 + historyPanelSize)}px`;
     prefsPanel.style.marginTop = `${squareSize / 4}px`;
-    prefsPanel.style.fontSize = `${scaledText(16)}px`;
+    prefsPanel.style.fontSize = `${panelText(16)}px`;
 
     for (const control of allControls()) {
       const wide = control === playersSelect || control === delaySelect;
-      control.size(squareSize * (wide ? 2.5 : 1.7), squareSize * 0.8);
-      control.style("font-size", `${squareSize * 0.4}px`);
+      control.size(unit * (wide ? 2.5 : 1.7), unit * 0.8);
+      control.style("font-size", `${unit * 0.4}px`);
       control.style("padding", "0 4px");
       control.style("box-sizing", "border-box");
     }
