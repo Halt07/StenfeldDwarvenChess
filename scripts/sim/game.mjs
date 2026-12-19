@@ -60,6 +60,11 @@ export function applySpec(side, spec = "") {
         throw new Error(`unknown style "${value}" (${Object.keys(STYLES).join(", ")})`);
       }
       result.style = value;
+    } else if (key === "depth") {
+      // Overrides the side's level's search depth (see DIFFICULTIES)
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 1 || n > 6) throw new Error(`"${part}": depth must be a whole number from 1 to 6`);
+      result.depth = n;
     } else if (key === "margin" || key === "blunder") {
       // Overrides one setting of the side's level (see DIFFICULTIES)
       const n = Number(value);
@@ -76,7 +81,7 @@ export function applySpec(side, spec = "") {
       if (!Number.isFinite(n)) throw new Error(`"${part}": ${value} isn't a number`);
       result[field === "value" ? "value" : "likes"][kind] = n;
     } else {
-      throw new Error(`unknown setting "${key}" (level, style, margin, blunder, like.<piece>, value.<piece>)`);
+      throw new Error(`unknown setting "${key}" (level, style, depth, margin, blunder, like.<piece>, value.<piece>)`);
     }
   }
   return result;
@@ -126,9 +131,10 @@ export function playGame({ seed, red, black, cap = 800 }) {
   let steps = [];
 
   while (gameResult(state) === RESULT.playing && state.turnNumber < cap) {
-    const { level, style, value, likes, margin, blunder } = sides[state.turn];
-    // The level's settings, with any margin/blunder override
+    const { level, style, value, likes, depth, margin, blunder } = sides[state.turn];
+    // The level's settings, with any depth/margin/blunder override
     const settings = { ...DIFFICULTIES[level] };
+    if (depth !== undefined) settings.depth = depth;
     if (margin !== undefined) settings.margin = margin;
     if (blunder !== undefined) settings.blunderChance = blunder;
     const move = computerMove(state, state.turn, settings, style, random, { value, likes });

@@ -13,7 +13,7 @@
 //   --a SPEC         side A's changes from the defaults, e.g.
 //   --b SPEC           "like.granite=2,value.fallen=6" or "style=aggressive,level=advanced"
 //                    (keys: level, style, like.<piece>, value.<piece>, and
-//                    margin / blunder to override the level's; pieces:
+//                    depth / margin / blunder to override the level's; pieces:
 //                    basalt, fallen, slate, granite, marble). A plays Red in
 //                    even-numbered games and Black in odd ones.
 //   --cap N          stop a game unfinished after N turns [800]
@@ -273,7 +273,7 @@ function summary(records) {
     const [aSide, bSide] = r.aColor === "red" ? [r.red, r.black] : [r.black, r.red];
     // A level with any margin/blunder override, e.g. "hard (margin 1.5)"
     const levelOf = (side) => {
-      const changes = ["margin", "blunder"].filter((k) => side[k] !== undefined).map((k) => `${k} ${side[k]}`);
+      const changes = ["depth", "margin", "blunder"].filter((k) => side[k] !== undefined).map((k) => `${k} ${side[k]}`);
       return changes.length ? `${side.level} (${changes.join(", ")})` : side.level;
     };
     const key =
