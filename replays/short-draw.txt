@@ -1,0 +1,4 @@
+1.	G I3-I2	G I7-I6
+2.	G I2-I3	G I6-I7
+3.	G I3-I2	G I7-I6
+4.	G I2-I3	G I6-I7
