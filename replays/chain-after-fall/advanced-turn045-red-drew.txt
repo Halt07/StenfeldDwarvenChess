@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: casual Red (likes slate +2) vs casual Black. Source: pref2/hard-slate-2-a.jsonl game 15.
+// Simulated Advanced AI vs AI game: casual Red (likes slate +2) vs casual Black. Source: pref2/hard-slate-2-a.jsonl game 15.
 // Original result: a draw after 369 turns.
 // Turn 45 (Red): B I5xG7xE9!D9. Under the new rule the Basalt keeps jumping from D9
 // and could break the Marble or Granite. The replay stops before that turn and the game

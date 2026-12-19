@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: defensive Red (likes granite +1) vs defensive Black. Source: pref2/hard-granite-1-b.jsonl game 11.
+// Simulated Advanced AI vs AI game: defensive Red (likes granite +1) vs defensive Black. Source: pref2/hard-granite-1-b.jsonl game 11.
 // Original result: Red won after 45 turns.
 // Turn 38 (Black): B A7xC5xA3xC1!D1. Under the new rule the Basalt keeps jumping from D1
 // and could break the Marble. The replay stops before that turn and the game

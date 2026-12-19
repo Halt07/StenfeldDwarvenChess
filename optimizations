@@ -42,7 +42,7 @@ Feature ideas. ⬜ marks the ones not done yet.
     to share games.
   - ⬜ Keep the game in progress in localStorage (as the AI preferences already are), so a reload
     doesn't lose it.
-  - ✅ Hint button: ask the AI (at Hard) for a suggested move.
+  - ✅ Hint button: ask the AI (at Advanced) for a suggested move.
   - ⬜ Phone and touch layout: the body is fixed at 1000px. On narrow screens, put the move list
     and preferences under the board.
   - ⬜ Sound and animation: a short slide when a piece moves and a sound when one breaks, so AI vs

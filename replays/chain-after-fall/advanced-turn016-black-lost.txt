@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: casual Red vs casual Black. Source: pref2/hard-none-0-a.jsonl game 7.
+// Simulated Advanced AI vs AI game: casual Red vs casual Black. Source: pref2/hard-none-0-a.jsonl game 7.
 // Original result: Red won after 225 turns.
 // Turn 16 (Black): B G3xE1!D1. Under the new rule the Basalt keeps jumping from D1
 // and could break the Marble. The replay stops before that turn and the game

@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: balanced Red vs balanced Black (likes granite +2). Source: pref2/hard-granite-2-a.jsonl game 10.
+// Simulated Advanced AI vs AI game: balanced Red vs balanced Black (likes granite +2). Source: pref2/hard-granite-2-a.jsonl game 10.
 // Original result: a draw after 326 turns.
 // Turn 20 (Black): B C7xE5xC3xE1!D1. Under the new rule the Basalt keeps jumping from D1
 // and could break the Marble. The replay stops before that turn and the game

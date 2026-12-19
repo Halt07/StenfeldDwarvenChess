@@ -1,5 +1,155 @@
 {
   "replays": {
+    "replays/chain-after-fall/advanced-turn008-black-drew.txt": {
+      "turns": 7,
+      "error": "row 4, Black (B E5xG3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "608040806/020202020/802000008/000000020/000020000/010001007/700010000/010131010/507000705"
+    },
+    "replays/chain-after-fall/advanced-turn013-red-drew.txt": {
+      "turns": 12,
+      "error": "row 7, Red (B A5xC7xE9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "608000806/020242020/080000208/020200000/100000000/000001000/705000107/010131010/000700705"
+    },
+    "replays/chain-after-fall/advanced-turn014-black-unfinished.txt": {
+      "turns": 13,
+      "error": "row 7, Black (B E5xC3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "608048006/020200020/702000208/000002000/000020000/000101000/000010007/010131010/507000705"
+    },
+    "replays/chain-after-fall/advanced-turn016-black-drew.txt": {
+      "turns": 15,
+      "error": "row 8, Black (B G3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "608000800/020240020/802020608/000000020/000000000/010501000/700000270/010131010/007000705"
+    },
+    "replays/chain-after-fall/advanced-turn016-black-lost-b.txt": {
+      "turns": 15,
+      "error": "row 8, Black (B C7xA5xC3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "608000806/020242020/002000208/010200000/000000000/050001007/070000100/010131010/007000705"
+    },
+    "replays/chain-after-fall/advanced-turn016-black-lost.txt": {
+      "turns": 15,
+      "error": "row 8, Black (B G3xE1!D1): the turn isn't finished",
+      "result": "playing",
+      "position": "608040006/820002828/002020200/000000000/001000000/070000000/001010270/000131010/507000705"
+    },
+    "replays/chain-after-fall/advanced-turn016-black-unfinished-b.txt": {
+      "turns": 15,
+      "error": "row 8, Black (B C7xE5xC3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "608040080/020202020/002020000/080102008/000000005/000100017/700000000/010131010/507000700"
+    },
+    "replays/chain-after-fall/advanced-turn016-black-unfinished.txt": {
+      "turns": 15,
+      "error": "row 8, Black (B E5xG3xE1!D1): the turn isn't finished",
+      "result": "playing",
+      "position": "608040806/020070000/802000000/000000000/002020100/710001000/000000000/010131010/507000705"
+    },
+    "replays/chain-after-fall/advanced-turn018-black-drew.txt": {
+      "turns": 17,
+      "error": "row 9, Black (B I5xG3xE1!D1): the turn isn't finished",
+      "result": "playing",
+      "position": "608000806/020002420/080020008/020002000/000000102/000101010/700010070/010031000/507000705"
+    },
+    "replays/chain-after-fall/advanced-turn019-red-unfinished-b.txt": {
+      "turns": 18,
+      "error": "row 10, Red (B E5xC7xE9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "008000800/020242020/000000680/820602020/001010000/000500000/070000170/010131010/007000705"
+    },
+    "replays/chain-after-fall/advanced-turn019-red-unfinished.txt": {
+      "turns": 18,
+      "error": "row 10, Red (B E5xC7xE9!F9): the turn isn't finished",
+      "result": "playing",
+      "position": "608000800/020240020/800020200/000202007/000010000/000006010/071000000/010101010/507030705"
+    },
+    "replays/chain-after-fall/advanced-turn020-black-drew.txt": {
+      "turns": 19,
+      "error": "row 10, Black (B C7xE5xC3xE1!D1): the turn isn't finished",
+      "result": "playing",
+      "position": "608040806/020202020/002020200/000100807/000000000/000100010/070000500/010131010/507000700"
+    },
+    "replays/chain-after-fall/advanced-turn027-red-lost.txt": {
+      "turns": 26,
+      "error": "row 14, Red (B E5xG7xE9!F9): the turn isn't finished",
+      "result": "playing",
+      "position": "008000800/020242020/006020008/080202060/000010000/710000017/000013500/010701010/500007000"
+    },
+    "replays/chain-after-fall/advanced-turn031-red-lost.txt": {
+      "turns": 30,
+      "error": "row 16, Red (B E5xG7xE9!F9): the turn isn't finished",
+      "result": "playing",
+      "position": "008000800/020242000/806020000/000006300/002010000/000000000/701000107/010101010/507000705"
+    },
+    "replays/chain-after-fall/advanced-turn033-red-lost.txt": {
+      "turns": 32,
+      "error": "row 17, Red (B A5xC7xE9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "608000800/020242020/000000608/080202010/100050000/070100010/000300100/010100707/007000005"
+    },
+    "replays/chain-after-fall/advanced-turn033-red-unfinished.txt": {
+      "turns": 32,
+      "error": "row 17, Red (B E5xG7xE9!F9): the turn isn't finished",
+      "result": "playing",
+      "position": "008000800/020242020/086000008/020206000/170010000/000100700/005000000/010031010/007050700"
+    },
+    "replays/chain-after-fall/advanced-turn038-black-lost.txt": {
+      "turns": 37,
+      "error": "row 19, Black (B A7xC5xA3xC1!D1): the turn isn't finished",
+      "result": "playing",
+      "position": "000000000/008242820/206000608/010202020/000000000/070001017/005000500/010131010/070000700"
+    },
+    "replays/chain-after-fall/advanced-turn040-black-unfinished.txt": {
+      "turns": 39,
+      "error": "row 20, Black (B G3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "008000806/020202020/000004000/000001800/800010107/000000000/007000200/050031710/000000005"
+    },
+    "replays/chain-after-fall/advanced-turn045-red-drew.txt": {
+      "turns": 44,
+      "error": "row 23, Red (B I5xG7xE9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "000000806/008242020/206000008/080000020/005000001/700001000/005020000/010130017/007000700"
+    },
+    "replays/chain-after-fall/advanced-turn046-black-lost.txt": {
+      "turns": 45,
+      "error": "row 23, Black (B E5xG3xE1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "008000600/060248000/080020208/000200020/070020105/010001070/005010000/010137010/000700000"
+    },
+    "replays/chain-after-fall/advanced-turn047-red-lost.txt": {
+      "turns": 46,
+      "error": "row 24, Red (B C3xA5xC7xE9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "000000800/000842000/800000200/020700008/001010005/020001007/101010070/000103000/507000000"
+    },
+    "replays/chain-after-fall/advanced-turn049-red-lost.txt": {
+      "turns": 48,
+      "error": "row 25, Red (B A7xC9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "000000800/028042000/180000000/000202058/705000206/010206700/001010001/000100700/007030000"
+    },
+    "replays/chain-after-fall/advanced-turn062-black-drew.txt": {
+      "turns": 61,
+      "error": "row 31, Black (B E7xC5xE3xC1!D1): the turn isn't finished",
+      "result": "playing",
+      "position": "600000006/080000000/200020800/800102000/000004100/007100007/001000000/070135010/500000000"
+    },
+    "replays/chain-after-fall/advanced-turn063-red-unfinished.txt": {
+      "turns": 62,
+      "error": "row 32, Red (B E5xG7xE9!D9): the turn isn't finished",
+      "result": "playing",
+      "position": "080000806/000642020/082020080/000002000/207010002/000105010/105000701/070131000/000007000"
+    },
+    "replays/chain-after-fall/advanced-turn120-black-unfinished.txt": {
+      "turns": 119,
+      "error": "row 60, Black (B G5xE3xG1!F1): the turn isn't finished",
+      "result": "playing",
+      "position": "008000000/000806800/200020207/000206000/001000281/070001400/001007002/010131000/507000005"
+    },
     "replays/chain-after-fall/expert-turn014-black-unfinished.txt": {
       "turns": 13,
       "error": "row 7, Black (B I5xG3xE1!D1): the turn isn't finished",
@@ -42,156 +192,6 @@
       "result": "draw",
       "position": "008008000/020242060/086020202/000280000/001010000/070531010/005010700/010700010/000007000"
     },
-    "replays/chain-after-fall/hard-turn008-black-drew.txt": {
-      "turns": 7,
-      "error": "row 4, Black (B E5xG3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "608040806/020202020/802000008/000000020/000020000/010001007/700010000/010131010/507000705"
-    },
-    "replays/chain-after-fall/hard-turn013-red-drew.txt": {
-      "turns": 12,
-      "error": "row 7, Red (B A5xC7xE9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "608000806/020242020/080000208/020200000/100000000/000001000/705000107/010131010/000700705"
-    },
-    "replays/chain-after-fall/hard-turn014-black-unfinished.txt": {
-      "turns": 13,
-      "error": "row 7, Black (B E5xC3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "608048006/020200020/702000208/000002000/000020000/000101000/000010007/010131010/507000705"
-    },
-    "replays/chain-after-fall/hard-turn016-black-drew.txt": {
-      "turns": 15,
-      "error": "row 8, Black (B G3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "608000800/020240020/802020608/000000020/000000000/010501000/700000270/010131010/007000705"
-    },
-    "replays/chain-after-fall/hard-turn016-black-lost-b.txt": {
-      "turns": 15,
-      "error": "row 8, Black (B C7xA5xC3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "608000806/020242020/002000208/010200000/000000000/050001007/070000100/010131010/007000705"
-    },
-    "replays/chain-after-fall/hard-turn016-black-lost.txt": {
-      "turns": 15,
-      "error": "row 8, Black (B G3xE1!D1): the turn isn't finished",
-      "result": "playing",
-      "position": "608040006/820002828/002020200/000000000/001000000/070000000/001010270/000131010/507000705"
-    },
-    "replays/chain-after-fall/hard-turn016-black-unfinished-b.txt": {
-      "turns": 15,
-      "error": "row 8, Black (B C7xE5xC3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "608040080/020202020/002020000/080102008/000000005/000100017/700000000/010131010/507000700"
-    },
-    "replays/chain-after-fall/hard-turn016-black-unfinished.txt": {
-      "turns": 15,
-      "error": "row 8, Black (B E5xG3xE1!D1): the turn isn't finished",
-      "result": "playing",
-      "position": "608040806/020070000/802000000/000000000/002020100/710001000/000000000/010131010/507000705"
-    },
-    "replays/chain-after-fall/hard-turn018-black-drew.txt": {
-      "turns": 17,
-      "error": "row 9, Black (B I5xG3xE1!D1): the turn isn't finished",
-      "result": "playing",
-      "position": "608000806/020002420/080020008/020002000/000000102/000101010/700010070/010031000/507000705"
-    },
-    "replays/chain-after-fall/hard-turn019-red-unfinished-b.txt": {
-      "turns": 18,
-      "error": "row 10, Red (B E5xC7xE9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "008000800/020242020/000000680/820602020/001010000/000500000/070000170/010131010/007000705"
-    },
-    "replays/chain-after-fall/hard-turn019-red-unfinished.txt": {
-      "turns": 18,
-      "error": "row 10, Red (B E5xC7xE9!F9): the turn isn't finished",
-      "result": "playing",
-      "position": "608000800/020240020/800020200/000202007/000010000/000006010/071000000/010101010/507030705"
-    },
-    "replays/chain-after-fall/hard-turn020-black-drew.txt": {
-      "turns": 19,
-      "error": "row 10, Black (B C7xE5xC3xE1!D1): the turn isn't finished",
-      "result": "playing",
-      "position": "608040806/020202020/002020200/000100807/000000000/000100010/070000500/010131010/507000700"
-    },
-    "replays/chain-after-fall/hard-turn027-red-lost.txt": {
-      "turns": 26,
-      "error": "row 14, Red (B E5xG7xE9!F9): the turn isn't finished",
-      "result": "playing",
-      "position": "008000800/020242020/006020008/080202060/000010000/710000017/000013500/010701010/500007000"
-    },
-    "replays/chain-after-fall/hard-turn031-red-lost.txt": {
-      "turns": 30,
-      "error": "row 16, Red (B E5xG7xE9!F9): the turn isn't finished",
-      "result": "playing",
-      "position": "008000800/020242000/806020000/000006300/002010000/000000000/701000107/010101010/507000705"
-    },
-    "replays/chain-after-fall/hard-turn033-red-lost.txt": {
-      "turns": 32,
-      "error": "row 17, Red (B A5xC7xE9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "608000800/020242020/000000608/080202010/100050000/070100010/000300100/010100707/007000005"
-    },
-    "replays/chain-after-fall/hard-turn033-red-unfinished.txt": {
-      "turns": 32,
-      "error": "row 17, Red (B E5xG7xE9!F9): the turn isn't finished",
-      "result": "playing",
-      "position": "008000800/020242020/086000008/020206000/170010000/000100700/005000000/010031010/007050700"
-    },
-    "replays/chain-after-fall/hard-turn038-black-lost.txt": {
-      "turns": 37,
-      "error": "row 19, Black (B A7xC5xA3xC1!D1): the turn isn't finished",
-      "result": "playing",
-      "position": "000000000/008242820/206000608/010202020/000000000/070001017/005000500/010131010/070000700"
-    },
-    "replays/chain-after-fall/hard-turn040-black-unfinished.txt": {
-      "turns": 39,
-      "error": "row 20, Black (B G3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "008000806/020202020/000004000/000001800/800010107/000000000/007000200/050031710/000000005"
-    },
-    "replays/chain-after-fall/hard-turn045-red-drew.txt": {
-      "turns": 44,
-      "error": "row 23, Red (B I5xG7xE9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "000000806/008242020/206000008/080000020/005000001/700001000/005020000/010130017/007000700"
-    },
-    "replays/chain-after-fall/hard-turn046-black-lost.txt": {
-      "turns": 45,
-      "error": "row 23, Black (B E5xG3xE1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "008000600/060248000/080020208/000200020/070020105/010001070/005010000/010137010/000700000"
-    },
-    "replays/chain-after-fall/hard-turn047-red-lost.txt": {
-      "turns": 46,
-      "error": "row 24, Red (B C3xA5xC7xE9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "000000800/000842000/800000200/020700008/001010005/020001007/101010070/000103000/507000000"
-    },
-    "replays/chain-after-fall/hard-turn049-red-lost.txt": {
-      "turns": 48,
-      "error": "row 25, Red (B A7xC9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "000000800/028042000/180000000/000202058/705000206/010206700/001010001/000100700/007030000"
-    },
-    "replays/chain-after-fall/hard-turn062-black-drew.txt": {
-      "turns": 61,
-      "error": "row 31, Black (B E7xC5xE3xC1!D1): the turn isn't finished",
-      "result": "playing",
-      "position": "600000006/080000000/200020800/800102000/000004100/007100007/001000000/070135010/500000000"
-    },
-    "replays/chain-after-fall/hard-turn063-red-unfinished.txt": {
-      "turns": 62,
-      "error": "row 32, Red (B E5xG7xE9!D9): the turn isn't finished",
-      "result": "playing",
-      "position": "080000806/000642020/082020080/000002000/207010002/000105010/105000701/070131000/000007000"
-    },
-    "replays/chain-after-fall/hard-turn120-black-unfinished.txt": {
-      "turns": 119,
-      "error": "row 60, Black (B G5xE3xG1!F1): the turn isn't finished",
-      "result": "playing",
-      "position": "008000000/000806800/200020207/000206000/001000281/070001400/001007002/010131000/507000005"
-    },
     "replays/control.txt": {
       "turns": 361,
       "error": "row 181, Black (G B4-C4): the game is already over",
@@ -216,6 +216,12 @@
       "result": "black",
       "position": "000000000/000000000/000000000/000000000/700a00000/000200800/006868000/400200000/803070000"
     },
+    "replays/short-draw.txt": {
+      "turns": 8,
+      "error": null,
+      "result": "draw",
+      "position": "608040806/020202020/802020208/000000000/000000000/000000000/701010107/010101010/507030705"
+    },
     "replays/temp.txt": {
       "turns": 366,
       "error": null,
@@ -224,7 +230,7 @@
     }
   },
   "ai": {
-    "easy reckless": [
+    "medium reckless": [
       "B G3-H4",
       "G A7-A6",
       "B C3-B4",
@@ -275,7 +281,7 @@
       "S B8-C9",
       "M H5xH7xH9xF7xF9#"
     ],
-    "medium casual": [
+    "hard casual": [
       "B C3-B4",
       "B E7-D6",
       "G C1-C2",
@@ -337,7 +343,7 @@
       "G E1-E2",
       "G F9-G9"
     ],
-    "medium aggressive": [
+    "hard aggressive": [
       "B E3-D4",
       "B G7-H6",
       "G A3-A4",
@@ -399,7 +405,7 @@
       "B B4-C5",
       "B D6xB4"
     ],
-    "hard balanced": [
+    "advanced balanced": [
       "B C3-D4",
       "B E7-F6",
       "B G3-F4",
@@ -441,7 +447,7 @@
       "B D4-C5",
       "G G5-G4"
     ],
-    "hard defensive": [
+    "advanced defensive": [
       "B C3-D4",
       "B E7-F6",
       "M E1-E2",

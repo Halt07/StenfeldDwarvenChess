@@ -1,6 +1,6 @@
 Common moves and strategies
 
-  A guide to playing Stenfeld, built from thousands of AI games at Medium, Hard and Expert. The
+  A guide to playing Stenfeld, built from thousands of AI games at Hard, Advanced and Expert. The
   numbers behind it are in "simulation results(ai).txt"; notation is described in notation.txt.
 
 
@@ -24,14 +24,14 @@ Openings
   1. Flank Step, then Slate Leap (50%): B C3-B4, then S A1~C3. Moving the C3 Basalt out of the way lets the corner Slate Stenskred over the B2 Basalt into the centre. It's the most common way to develop a piece, and Expert's main line is built on it: 1. B C3-B4 B G7-H6 2. S A1~C3 M E9-E8 3. B E3-D4 B C7-B6.
   2. Mirrored Flank (Black's usual reply): Black answers with its own flank step, B G7-H6 or B C7-B6. That keeps the position symmetrical and prepares Black's own Slate Leap.
   3. Marble Rise (53%): M E1-E2 early. Stepping the Marble off the back row gives it room. It's either Red's first move (20% of Expert games) or Black's quiet answer M E9-E8.
-  4. Corner Granite Push (63%): G A3-A4 or G I3-I4, advancing a corner Granite along its file. It's common at Medium and Hard, but 23% of sides move that Granite back within 10 moves, so it's often a waiting move rather than a plan.
+  4. Corner Granite Push (63%): G A3-A4 or G I3-I4, advancing a corner Granite along its file. It's common at Hard and Advanced, but 23% of sides move that Granite back within 10 moves, so it's often a waiting move rather than a plan.
 
   The first capture usually comes around turn 15, so openings are mostly about development.
 
 Recurring plays
 
   - Granite is the attacking piece. It does 36% of all breaking and delivers the winning shatter in 48% of decisive games. It moves only orthogonally but captures diagonally as well, so its attacks are hard to see coming.
-  - The Granite double strike. The most common way to finish is a Granite capture chain through a defender into the Marble, written Gxx#. Here's an example from a Medium game, where Black's Marble stepped to F8 at move 32:
+  - The Granite double strike. The most common way to finish is a Granite capture chain through a defender into the Marble, written Gxx#. Here's an example from a Hard game, where Black's Marble stepped to F8 at move 32:
   34. G F5-G5   B E7-F6
   35. G G5xE7xG9#
     The Granite jumps the Basalt Black has just moved to F6, then the Marble on F8, in one turn.
@@ -68,7 +68,7 @@ Attacking
     the winner's last quiet move closed an escape square with a different piece (G- G- Gx#). Pin
     the Marble's escapes first; the strike comes when it has nowhere safe to step.
   - Lone raids work against beginners. A single Granite or Marble strike wins many beginner games
-    (44% of Medium wins) but rarely works once the defender watches its Marble (6% at Expert).
+    (44% of Hard wins) but rarely works once the defender watches its Marble (6% at Expert).
   - Look for capture chains. Half of beginner games end with a Granite or Basalt jumping through a
     defender into the Marble in one turn (Gxx#, Bxx#), for example G G5xE7xG9#.
   - Don't forget the Basalts. A Basalt that captures has usually sat unmoved for a long time (a
@@ -131,9 +131,9 @@ Endgame and called games
 
 What works at each level
 
-  - Beginners (like Medium): lone raids, capture chains through a defender, the forgotten Basalt and
+  - Beginners-Intermediate (like Hard): lone raids, capture chains through a defender, the forgotten Basalt and
     the Avalanche all win games. Games are short (a median of about 130 turns).
-  - Intermediate (like Hard): the Marble roams and fights; build pairs of attackers, and sacrifices
+  - Experienced (like Advanced): the Marble roams and fights; build pairs of attackers, and sacrifices
     with a clear follow-up pay off best here.
   - Strong (like Expert): attacks need the full team and a closed net. Most of the game is about
     winning material without losing any, then cornering the Marble once its defenders are gone.

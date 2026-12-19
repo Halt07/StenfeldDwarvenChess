@@ -19,16 +19,19 @@ import {
 //   margin:        picks at random among moves scoring within this much of
 //                  the best (a Basalt is worth 4), so it isn't predictable
 //   blunderChance: chance of ignoring the search and playing a random move
+//                  (Random's 1 never searches, so its depth and margin are unused)
 export const DIFFICULTIES = {
-  easy: { label: "Easy", depth: 2, margin: 3, blunderChance: 0.4 },
-  medium: { label: "Medium", depth: 3, margin: 2, blunderChance: 0.1 },
-  hard: { label: "Hard", depth: 4, margin: 1, blunderChance: 0.01 },
+  random: { label: "Random", depth: 0, margin: 0, blunderChance: 1 },
+  easy: { label: "Easy", depth: 2, margin: 4, blunderChance: 0.6 },
+  medium: { label: "Medium", depth: 2, margin: 3, blunderChance: 0.4 },
+  hard: { label: "Hard", depth: 3, margin: 2, blunderChance: 0.1 },
+  advanced: { label: "Advanced", depth: 4, margin: 1, blunderChance: 0.01 },
   expert: { label: "Expert", depth: 5, margin: 0, blunderChance: 0 },
 };
 export const DEFAULT_DIFFICULTY = "medium";
-// The hint button's search: Hard's depth, but always a best move (no
+// The hint button's search: Advanced's depth, but always a best move (no
 // blunders, no margin)
-const HINT_LEVEL = { depth: DIFFICULTIES.hard.depth, margin: 0, blunderChance: 0 };
+const HINT_LEVEL = { depth: DIFFICULTIES.advanced.depth, margin: 0, blunderChance: 0 };
 
 // Play styles: how the AI scores a position (see evaluateBoard).
 //   threatPenalty: fraction of a piece's value lost while it can be broken
@@ -296,7 +299,7 @@ export function computerMove(
 }
 
 // A suggested move ([fromY, fromX, toY, toX]) for the player to move, for the
-// hint button: a best move by Hard's search, Balanced style, default piece
+// hint button: a best move by Advanced's search, Balanced style, default piece
 // values. Mid-turn (a capture chain or fall), the next step of the turn.
 export const suggestMove = (state, random = Math.random) =>
   computerMove(state, state.turn, HINT_LEVEL, DEFAULT_STYLE, random);

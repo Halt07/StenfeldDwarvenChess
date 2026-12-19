@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: defensive Red vs defensive Black (likes slate +2). Source: pref2/hard-slate-2-a.jsonl game 12.
+// Simulated Advanced AI vs AI game: defensive Red vs defensive Black (likes slate +2). Source: pref2/hard-slate-2-a.jsonl game 12.
 // Original result: unfinished (the simulation stopped at its turn limit) after 400 turns.
 // Turn 63 (Red): B E5xG7xE9!D9. Under the new rule the Basalt keeps jumping from D9
 // and could break the Marble. The replay stops before that turn and the game

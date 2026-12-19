@@ -43,7 +43,7 @@ export const defaultSide = (level, style) => ({
   likes: { ...DEFAULT_PREFERENCES.likes },
 });
 
-// Applies a written setting like "level=hard,style=defensive,like.slate=1,
+// Applies a written setting like "level=advanced,style=defensive,like.slate=1,
 // value.fallen=5" to `side` (a copy is returned). Throws on anything unknown.
 export function applySpec(side, spec = "") {
   const result = structuredClone(side);

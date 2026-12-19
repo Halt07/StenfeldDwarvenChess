@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: casual Red vs casual Black (likes marble +2). Source: pref2/hard-marble-2-b.jsonl game 32.
+// Simulated Advanced AI vs AI game: casual Red vs casual Black (likes marble +2). Source: pref2/hard-marble-2-b.jsonl game 32.
 // Original result: a draw after 209 turns.
 // Turn 13 (Red): B A5xC7xE9!D9. Under the new rule the Basalt keeps jumping from D9
 // and could break the Marble. The replay stops before that turn and the game

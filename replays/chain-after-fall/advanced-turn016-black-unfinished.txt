@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: balanced Red vs aggressive Black. Source: open-hard.jsonl game 49.
+// Simulated Advanced AI vs AI game: balanced Red vs aggressive Black. Source: open-hard.jsonl game 49.
 // Original result: unfinished (the simulation stopped at its turn limit) after 20 turns.
 // Turn 16 (Black): B E5xG3xE1!D1. Under the new rule the Basalt keeps jumping from D1
 // and could break the Marble. The replay stops before that turn and the game

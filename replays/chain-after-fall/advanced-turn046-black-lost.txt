@@ -1,4 +1,4 @@
-// Simulated Hard AI vs AI game: defensive Red (likes slate +1) vs defensive Black. Source: pref2/hard-slate-1-b.jsonl game 35.
+// Simulated Advanced AI vs AI game: defensive Red (likes slate +1) vs defensive Black. Source: pref2/hard-slate-1-b.jsonl game 35.
 // Original result: Red won after 59 turns.
 // Turn 46 (Black): B E5xG3xE1!F1. Under the new rule the Basalt keeps jumping from F1
 // and could break the Marble. The replay stops before that turn and the game

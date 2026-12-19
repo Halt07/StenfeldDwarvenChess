@@ -1,17 +1,17 @@
 // The simulation harness: plays AI vs AI games and summarizes them.
 //
-//   pnpm simulate --games 64 --level hard
+//   pnpm simulate --games 64 --level advanced
 //   pnpm simulate --games 32 --level expert --style balanced,defensive --a like.slate=1
 //   pnpm simulate --summarize sims/one.jsonl sims/two.jsonl
 //
 // Options (defaults in brackets):
 //   --games N        games to play [32]
-//   --level L        easy, medium, hard or expert, for both sides [medium]
+//   --level L        random, easy, medium, hard, advanced or expert, for both sides [hard]
 //   --style S        a style, a comma list, or "all" [all]. Each style plays
 //                    two games in turn (one with A as Red, one as Black), both
 //                    sides the same style unless --a / --b say otherwise.
 //   --a SPEC         side A's changes from the defaults, e.g.
-//   --b SPEC           "like.granite=2,value.fallen=6" or "style=aggressive,level=hard"
+//   --b SPEC           "like.granite=2,value.fallen=6" or "style=aggressive,level=advanced"
 //                    (keys: level, style, like.<piece>, value.<piece>; pieces:
 //                    basalt, fallen, slate, granite, marble). A plays Red in
 //                    even-numbered games and Black in odd ones.
@@ -68,7 +68,7 @@ async function main() {
     allowPositionals: true,
     options: {
       games: { type: "string", default: "32" },
-      level: { type: "string", default: "medium" },
+      level: { type: "string", default: "hard" },
       style: { type: "string", default: "all" },
       a: { type: "string", default: "" },
       b: { type: "string", default: "" },
@@ -106,7 +106,7 @@ async function main() {
   };
   // Check the settings before starting any workers
   for (const style of options.styles) {
-    applySpec(defaultSide("medium", "balanced"), `level=${options.level},style=${style}`);
+    applySpec(defaultSide("hard", "balanced"), `level=${options.level},style=${style}`);
   }
   applySpec(defaultSide(options.level, options.styles[0]), options.a);
   applySpec(defaultSide(options.level, options.styles[0]), options.b);

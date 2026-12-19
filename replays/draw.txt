@@ -1,4 +1,4 @@
-// Example replay: a Hard AI vs AI game (Casual vs Casual) that ends in a draw by repetition
+// Example replay: an Advanced AI vs AI game (Casual vs Casual) that ends in a draw by repetition
 // after 69 turns: the same position comes up a third time, with 10 pieces left on each side.
 // Start the dev server with  VITE_REPLAY_FILE=replays/draw-example.txt pnpm start
 // or paste the moves into the move list (Load/paste game).
