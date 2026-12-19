@@ -462,3 +462,87 @@ Simulation results
   - Medium's games were identical: its shallow search rarely sees a delayed win to tie with, and
     its few delays are its deliberate random blunders.
   - Results and game lengths are otherwise unchanged.
+
+
+  Difficulty levels (2026-12-18 and 19)
+
+  Feedback that the lowest level was too strong led to a new ladder: Random and Novice below Easy,
+  a new Hard between Medium and Advanced (the old Hard), and a new Expert between Advanced and the
+  old Expert, now Champion. Everything here is from the simulation harness (pnpm simulate) with all
+  four styles and no likes, seeds from 1; a score is wins + half of draws, about +/-0.05 at 384
+  games and +/-0.06 at 256.
+
+  Final settings (depth = turns searched; margin = picks among moves this close to the best, a
+  Basalt being 4; blunder = chance of a random move instead of searching):
+
+  Level      Depth   Margin   Blunder
+  Random     -       -        1 (never searches)
+  Novice     2       4        0.45
+  Easy       3       3        0.3
+  Medium     3       2        0.15
+  Hard       4       2        0.05
+  Advanced   4       1        0.01
+  Expert     5       1        0.03
+  Champion   5       0        0
+
+  Each level against the next one up (the lower level's score; 384 games, 256 for Expert and
+  Champion):
+
+  Random   vs Novice     0.07
+  Novice   vs Easy       0.24
+  Easy     vs Medium     0.29
+  Medium   vs Hard       0.20
+  Hard     vs Advanced   0.26
+  Advanced vs Expert     0.38
+  Expert   vs Champion   0.11   (kept as a bigger last step, so Champion stays out of reach)
+
+  How games are won at each level (each level against itself; "near" = the winner's pieces within
+  2 squares of the losing Marble just before the winning turn; the analysis script behind the
+  earlier "How games are won" table was lost, so these are measured again with a new one):
+
+                                   Novice   Easy    Medium   Hard    Advanced   Expert   Champion
+  Games                            384      384     384      384     384        256      256
+  Median length (turns)            59       97      112      113     155        181      353
+  Draws                            0%       0%      1%       1%      4%         3%       21%
+  Won on pieces                    0%       0%      1%       0%      8%         4%       25%
+  Marble shattered                 100%     100%    98%      99%     88%        93%      52%
+  Of the shatters:
+    lone attacker (0-1 near)       71%      60%     56%      38%     22%        28%      1%
+    3+ pieces near                 13%      21%     22%      37%     53%        53%      90%
+    pieces near, average           1.2      1.5     1.6      2.3     2.8        2.7      4.5
+    no Granite or Marble near      61%      54%     51%      20%     6%         20%      0%
+    2+ Granites/Marble near        10%      12%     17%      38%     63%        44%      96%
+    by a capture chain             50%      47%     53%      30%     22%        41%      11%
+    by a Basalt                    42%      32%     28%      14%     6%         14%      9%
+  Marble died in rows 1-3 of its   64%      56%     58%      38%     23%        39%      25%
+    own side
+
+  - Each level up brings more pieces to the attack, from Novice's lone raids on a Marble at home to
+    Champion's full-team nets (90% of its wins with 3+ pieces near, 96% with 2+ Granites/Marble).
+  - Expert sets up traps like Advanced but finishes more with capture chains (41% vs 22%): its
+    rare blunders leave openings, and its deeper search finds the chain that punishes them. Its
+    games are sharper rather than more methodical.
+  - Champion's run matches the older Champion figures above (median 353 turns vs 382, draws 21%
+    vs 29%).
+
+  What decided the settings:
+
+  - Depth is the big step. Easy at depth 2 scored 0.09 against Medium and only 0.15-0.16 with
+    blunder 0.25-0.3; margin made no difference at depth 2 (margin 2 vs 3 at blunder 0.4: 0.50).
+    At depth 3 the same Easy scored 0.18-0.36 against Medium (blunder 0.4 to 0.25), and margin 2
+    vs 3 was again within noise, so Easy kept margin 3 with blunder 0.3.
+  - A depth-2 Novice can't get close to a depth-3 Easy: blunder 0.6, 0.5, 0.45 and 0.35 scored
+    0.15, 0.21, 0.24 and 0.23. Depth 3 at blunder 0.5 reached 0.29, but the depth-2 Novice at 0.45
+    was kept as the gentler first opponent (0.93 against Random).
+  - Hard: blunder mattered more than margin. Against the earlier Hard (margin 2, blunder 0.07),
+    blunder 0.05 scored 0.61, margin 1.5 only 0.55, and both 0.59; against Advanced 0.26, 0.19
+    and 0.28. Hard took blunder 0.05.
+  - Expert: depth 5 is what separates the top. Advanced played perfectly (depth 4, margin 0, no
+    blunders) scored only 0.03 against Champion, and depth 5 with margin 2 and blunder 0.07 lost to
+    Advanced (Advanced 0.65), as picking among moves up to half a Basalt worse throws away the
+    extra depth. At depth 5 and margin 1 the blunder chance sets the spacing:
+
+    Blunder   Advanced vs it   It vs Champion
+    0.01      0.17             0.31
+    0.02      0.29             0.21   (the most even split)
+    0.03      0.38             0.11   (chosen)
