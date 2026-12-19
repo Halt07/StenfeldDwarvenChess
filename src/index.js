@@ -308,6 +308,7 @@ let hint = null;
 let playersSelect;
 let delaySelect;
 let sidePanel = null; // off-screen buffer: piece key and instructions
+let narrowLayout = false; // phones upright: the piece key under the board (resizeLayout)
 let guideLink = null; // the side panel's guide link: { top, bottom } in pixels
 let curWindowWidth, curWindowHeight;
 
@@ -397,6 +398,16 @@ let sketch = function (p) {
       document.addEventListener(type, sounds.unlock, true);
     }
     document.getElementById("sound-toggle").addEventListener("click", toggleSound);
+    // The guide link in the piece key, when the key is under the board
+    const key = document.getElementById("key");
+    const overKeyLink = (event) =>
+      guideLink !== null && event.offsetY >= guideLink.top && event.offsetY <= guideLink.bottom;
+    key.addEventListener("click", (event) => {
+      if (overKeyLink(event)) window.open("guide.html", "_blank");
+    });
+    key.addEventListener("mousemove", (event) => {
+      key.style.cursor = overKeyLink(event) ? "pointer" : "default";
+    });
     showSoundSetting();
     // The button under the move list: edit it as text, then run it
     document.getElementById("history-button").addEventListener("click", () =>
@@ -506,32 +517,54 @@ let sketch = function (p) {
       (2 * minDim) / 3 / boardPieces,
       (curWindowWidth - 40) / (boardPieces + 3.5 + historyPanelSize)
     );
+    // (narrow: the board alone across the width; the key goes under it)
     const narrowSquare = Math.min(
       (2 * curWindowHeight) / 3 / boardPieces,
-      (curWindowWidth - 24) / (boardPieces + 3.5)
+      (curWindowWidth - 24) / boardPieces
     );
-    const narrow = narrowSquare > wideSquare;
+    // Narrow only when it makes the board clearly bigger, so a desktop
+    // window a little narrower than usual keeps the wide layout
+    const narrow = narrowSquare > wideSquare * 1.3;
+    narrowLayout = narrow;
     document.body.classList.toggle("narrow", narrow);
     document.body.classList.toggle("wide", !narrow);
     squareSize = narrow ? narrowSquare : wideSquare;
     pieceSize = (squareSize * 3) / 4;
     boardSize = boardPieces * squareSize;
-    const canvasWidth = boardSize + squareSize * 3.5;
+    const canvasWidth = narrow ? boardSize : boardSize + squareSize * 3.5;
     p.resizeCanvas(canvasWidth, boardSize);
     // Text outside the board: as the board scales, but readable on a phone
     const panelText = (size) => (narrow ? Math.max(scaledText(size), size * 0.9) : scaledText(size));
-    const layout = document.getElementById("layout");
-    layout.style.gridTemplateColumns = narrow
-      ? `${canvasWidth}px`
-      : `${boardSize}px ${squareSize * 3.5}px ${squareSize * historyPanelSize}px`;
+
     if (sidePanel) sidePanel.remove(); // rebuilt at the new size on next draw
     sidePanel = null;
+    // Narrow: the piece key is built now, at a scale of its own (keyUnit
+    // for a square) so its text can be read, and shown under the controls,
+    // left of the move list and cut off just below the guide link
+    let keyWidth = 0;
+    let keyHeight = 0;
+    if (narrow) {
+      const keyUnit = Math.min(64, (canvasWidth * 0.55) / 3.5);
+      sidePanel = atScale(keyUnit, buildSidePanel);
+      keyWidth = keyUnit * 3.5;
+      keyHeight = guideLink.bottom + keyUnit * 0.2;
+      const key = document.getElementById("key");
+      sidePanel.elt.style.display = "block"; // p5 hides off-screen buffers
+      key.replaceChildren(sidePanel.elt);
+      key.style.width = `${keyWidth}px`;
+      key.style.height = `${keyHeight}px`;
+      key.style.marginTop = `${squareSize / 4}px`; // level with the move list
+    }
+    const layout = document.getElementById("layout");
+    layout.style.gridTemplateColumns = narrow
+      ? `${keyWidth}px ${canvasWidth - keyWidth}px`
+      : `${boardSize}px ${squareSize * 3.5}px ${squareSize * historyPanelSize}px`;
 
     // Move list: beside the piece key and as tall as the board; or, narrow,
     // under the controls and as wide as the board and key. It scrolls.
     const historyPanel = document.getElementById("history");
-    historyPanel.style.width = narrow ? `${canvasWidth}px` : `${squareSize * historyPanelSize}px`;
-    historyPanel.style.height = narrow ? `${Math.max(squareSize * 6, 180)}px` : `${boardSize}px`;
+    historyPanel.style.width = narrow ? `${canvasWidth - keyWidth}px` : `${squareSize * historyPanelSize}px`;
+    historyPanel.style.height = narrow ? `${keyHeight}px` : `${boardSize}px`;
     historyPanel.style.paddingLeft = `${squareSize * 0.15}px`;
     historyPanel.style.marginTop = narrow ? `${squareSize / 4}px` : "0";
     document.getElementById("history-title").style.fontSize = `${panelText(20)}px`;
@@ -540,13 +573,13 @@ let sketch = function (p) {
     document.getElementById("history-button").style.fontSize = `${panelText(15)}px`;
 
     // Controls centred under the 9-square board, on one row: the dropdowns
-    // 2.5 units wide, the Reset and Hint buttons 1.7 (8.85 units with gaps).
-    // A unit is a square, or narrow, a ninth of the board and key, so the
-    // buttons are big enough to tap.
-    const unit = narrow ? canvasWidth / 9 : squareSize;
+    // 2.5 squares wide, the Reset and Hint buttons 1.7 (8.85 squares with
+    // gaps). Narrow: two to a row, the dropdowns above the buttons, tall
+    // enough to tap.
+    const gap = squareSize * 0.15;
     const controls = document.getElementById("controls");
-    controls.style.width = narrow ? `${canvasWidth}px` : `${boardSize}px`;
-    controls.style.gap = `${unit * 0.15}px`;
+    controls.style.width = `${boardSize}px`;
+    controls.style.gap = `${gap}px`;
     controls.style.marginTop = `${squareSize / 4}px`;
     // Piece preferences: right of the controls, under the piece key and move
     // list and as wide as both; or, narrow, under the move list
@@ -555,10 +588,16 @@ let sketch = function (p) {
     prefsPanel.style.marginTop = `${squareSize / 4}px`;
     prefsPanel.style.fontSize = `${panelText(16)}px`;
 
+    const tapHeight = Math.min(56, Math.max(40, squareSize));
     for (const control of allControls()) {
       const wide = control === playersSelect || control === delaySelect;
-      control.size(unit * (wide ? 2.5 : 1.7), unit * 0.8);
-      control.style("font-size", `${unit * 0.4}px`);
+      if (narrow) {
+        control.size((boardSize - gap) / 2, tapHeight);
+        control.style("font-size", `${tapHeight * 0.45}px`);
+      } else {
+        control.size(squareSize * (wide ? 2.5 : 1.7), squareSize * 0.8);
+        control.style("font-size", `${squareSize * 0.4}px`);
+      }
       control.style("padding", "0 4px");
       control.style("box-sizing", "border-box");
     }
@@ -888,6 +927,19 @@ let sketch = function (p) {
     return g;
   };
 
+  // Runs draw(), e.g. buildSidePanel, as if a square were `unit` pixels
+  const atScale = (unit, draw) => {
+    const saved = [squareSize, pieceSize, boardSize];
+    squareSize = unit;
+    pieceSize = (unit * 3) / 4;
+    boardSize = boardPieces * unit;
+    try {
+      return draw();
+    } finally {
+      [squareSize, pieceSize, boardSize] = saved;
+    }
+  };
+
   // Over the side panel's guide link
   const overGuideLink = () =>
     guideLink !== null &&
@@ -917,8 +969,11 @@ let sketch = function (p) {
 
     // Piece key and instructions never change, so they're drawn once into
     // an off-screen buffer and copied in (rebuilt after a resize)
-    if (!sidePanel) sidePanel = buildSidePanel();
-    p.image(sidePanel, boardSize, 0);
+    // (narrow: the key is under the board instead, built in resizeLayout)
+    if (!narrowLayout) {
+      if (!sidePanel) sidePanel = buildSidePanel();
+      p.image(sidePanel, boardSize, 0);
+    }
   };
 
   /* PLAYING THE GAME */

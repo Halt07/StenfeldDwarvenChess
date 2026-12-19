@@ -44,8 +44,8 @@ Feature ideas. ⬜ marks the ones not done yet.
     doesn't lose it.
   - ✅ Hint button: ask the AI (at Advanced) for a suggested move.
   - ✅ Phone and touch layout: on narrow screens (phones upright) the move list and AI preferences
-    go under the buttons, and the page has a viewport tag. Still to do: the piece key's text is
-    tiny on a phone.
+    go under the buttons, and the page has a viewport tag. The board fills the width, the
+    buttons take two rows, and the piece key sits beside the move list at a readable size.
   - ⬜ Sound and animation: a short slide when a piece moves and a sound when one breaks, so AI vs
     AI games are easier to follow.
     - ✅ Sounds (src/sounds): synthesized, with recorded Break and Illegal move sounds from

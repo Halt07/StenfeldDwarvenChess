@@ -11,15 +11,17 @@
       /* The board (with the piece key), move list, controls and AI preferences,
          placed and sized in resizeLayout(). Wide: the move list beside the
          piece key, and the preferences under both, beside the controls.
-         Narrow (body.narrow, phones held upright): one column, the move list
-         and preferences under the controls. */
+         Narrow (body.narrow, phones held upright): the board alone, the
+         controls in two rows, then the piece key (#key) beside the move list,
+         then the preferences. */
       #layout { display: grid; align-items: start; grid-template-areas: "app app history" "controls prefs prefs"; }
       #app { grid-area: app; }
+      #key { grid-area: key; overflow: hidden; display: none; }
+      body.narrow #key { display: block; }
       #history { grid-area: history; }
       #controls { grid-area: controls; }
       #preferences { grid-area: prefs; }
-      body.narrow #layout { grid-template-areas: "app" "controls" "history" "prefs"; }
-      body.narrow #history { border-left: 0; border-top: 1px solid #999; }
+      body.narrow #layout { grid-template-areas: "app app" "controls controls" "key history" "prefs prefs"; }
       body.narrow #preferences { overflow-x: auto; }
       #history-list table { border-collapse: collapse; width: 100%; }
       #history-list td { padding: 0 0.4em; white-space: nowrap; vertical-align: top; }
@@ -65,6 +67,8 @@
     <h2 id="status">Loading Game...</h2>
     <div id="layout">
       <div id="app"></div>
+      <!-- The piece key, here on narrow screens (beside the board otherwise) -->
+      <div id="key"></div>
       <!-- Move list (notation in src/notation), sized in resizeLayout() -->
       <div
         id="history"
