@@ -47,6 +47,8 @@ Feature ideas. ⬜ marks the ones not done yet.
     and preferences under the board.
   - ⬜ Sound and animation: a short slide when a piece moves and a sound when one breaks, so AI vs
     AI games are easier to follow.
+    - ✅ Sounds (src/sounds): synthesized, with recorded Break and Illegal move sounds from
+      Kenney's CC0 packs; Sound on/off toggle (S). The slide animation is still to do.
   - ⬜ Bigger projects: online play between two people (needs a small server or peer-to-peer
     connection), and a puzzle mode ("Red to shatter the Marble in 2") built from the guide's
     board scripts and the tactics in common moves(ai).txt.

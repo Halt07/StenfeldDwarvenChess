@@ -16,6 +16,8 @@
       #history-edit { flex: 1; resize: none; font: inherit; width: 100%; box-sizing: border-box; }
       #history-edit[hidden] { display: none; }
       #history-button { font-family: Bodoni; margin-top: 0.3em; }
+      /* The sound toggle reads like the guide link beside it */
+      #sound-toggle { font: inherit; color: #0645ad; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
       #history-list td.viewing { outline: 2px solid #2f5fb3; outline-offset: -2px; font-weight: bold; }
       #preferences { flex-shrink: 0; font-family: Bodoni; box-sizing: border-box; }
       #preferences summary { cursor: pointer; text-align: center; }
@@ -39,6 +41,9 @@
     <h1 style="text-align: center;">Stenfeld - Dwarven Chess</h1>
     <p style="text-align: center; margin-top: -0.5em; font-family: Bodoni;">
       <a href="guide.html" target="_blank" title="Rules &amp; Strategy Guide (G), in a new tab">Rules &amp; Strategy Guide</a>
+      &middot;
+      <!-- Sound on or off (S), kept between visits (see src/sounds) -->
+      <button id="sound-toggle" type="button" title="Sound on or off (S)"></button>
     </p>
     <h2 id="status">Loading Game...</h2>
     <div style="display: flex; align-items: flex-start;">

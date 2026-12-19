@@ -29,6 +29,7 @@ import {
 import { describeTurn } from "./moveNotation.js";
 import { kingCorners, slateCorners, graniteCorners, returnCorners } from "./pieceShapes.js";
 import { replayMoves, square, rowName } from "./replay.js";
+import { createGameSounds } from "./sounds/index.js";
 
 /* GLOBAL VARIABLES */
 
@@ -234,6 +235,59 @@ function updatePreferencesEnabled() {
   }
 }
 
+// Sound effects (src/sounds), on or off, kept between visits
+const SOUND_KEY = "stenfeld-sound";
+const sounds = createGameSounds();
+let soundOn = true;
+try {
+  soundOn = localStorage.getItem(SOUND_KEY) !== "off";
+} catch {
+  // storage unavailable: sound stays on
+}
+const playSound = (event, delay = 0) => {
+  if (soundOn) sounds.play(event, delay);
+};
+
+// The sounds for one move ([fromY, fromX, toY, toX]) from `before` to
+// `after`, in order: a step, a break (each jump over an enemy piece, or a
+// falling Basalt crushing one), a Stenskred, a fall or return; then the
+// game's end: a shatter in place of the winning break, or the gong for a
+// draw or a win on pieces. When a falling Basalt has two sides to choose
+// from, its fall sounds when the side is chosen, not when it reaches the row.
+const BASALTS = [pieceTypes.red, pieceTypes.black, pieceTypes.redReturn, pieceTypes.blackReturn];
+const moveSounds = (before, [fromY, fromX, toY, toX], after) => {
+  if (fromY === toY && fromX === toX) return []; // a Slate staying put after its Stenskred
+  const events = [];
+  const piece = before.board[fromY][fromX];
+  if (before.placeFrom) {
+    // a falling/returning Basalt's chosen side: the fall, and a crush when it
+    // lands on an enemy piece
+    events.push("fall");
+    if (before.board[toY][toX] !== pieceTypes.none) events.push("break");
+  } else {
+    if (Math.abs(toY - fromY) > 1 || Math.abs(toX - fromX) > 1) {
+      const over = before.board[(fromY + toY) / 2][(fromX + toX) / 2];
+      events.push(comparePieces(over, piece) ? "stenskred" : "break");
+    } else {
+      events.push("move");
+    }
+    // Reaching an end row falls or returns now, unless there are two sides
+    // to choose from (then it waits for the choice, above)
+    if (BASALTS.includes(piece) && (toY === 0 || toY === boardPieces - 1) && !after.placeFrom) {
+      events.push("fall");
+    }
+  }
+  const result = gameResult(after);
+  if (result === RESULT.draw || (result !== RESULT.playing && endedOnPieces(after))) {
+    events.push("called");
+  } else if (result !== RESULT.playing) {
+    const i = events.lastIndexOf("break");
+    if (i === -1) events.push("shatter");
+    else events[i] = "shatter";
+  }
+  return events;
+};
+
 let state; // game state from rules.js: board, turn, capture chain, draw count
 let history = []; // notation of each finished turn, Red's first
 let turnSteps = []; // { before, move, after } for the turn in progress
@@ -338,6 +392,12 @@ let sketch = function (p) {
     }
 
     document.addEventListener("keydown", shortcut);
+    // Browsers allow sound only after the player clicks or presses a key
+    for (const type of ["pointerdown", "keydown"]) {
+      document.addEventListener(type, sounds.unlock, true);
+    }
+    document.getElementById("sound-toggle").addEventListener("click", toggleSound);
+    showSoundSetting();
     // The button under the move list: edit it as text, then run it
     document.getElementById("history-button").addEventListener("click", () =>
       editing ? runMoveList() : editMoveList()
@@ -367,7 +427,7 @@ let sketch = function (p) {
   // Keyboard shortcuts: ← and → step through the game's positions, Home
   // shows the start, End or Esc returns to the game (see viewTurn).
   // P opens or closes the AI preferences, A switches to
-  // AI vs AI, R resets, H shows a hint, G opens the Rules & Strategy Guide in
+  // AI vs AI, R resets, H shows a hint, S turns sound on or off, G opens the Rules & Strategy Guide in
   // a new tab. Ignored while typing in a field or with a modifier
   // key held (so Cmd+R still reloads the page).
   const shortcut = (event) => {
@@ -397,6 +457,8 @@ let sketch = function (p) {
       reset();
     } else if (key === "h") {
       showHint();
+    } else if (key === "s") {
+      toggleSound();
     } else if (key === "g") {
       window.open("guide.html", "_blank");
     } else {
@@ -866,6 +928,7 @@ let sketch = function (p) {
     } else if (state.board[y][x] === pieceTypes.none) {
       //square selected is empty
       if (!selected) return;
+      playSound("illegal"); // the selected piece can't move there
       if (!pieceLocked) {
         //deselect selection
         selected = null;
@@ -875,9 +938,13 @@ let sketch = function (p) {
       if (normalize(state.board[y][x]) === state.turn && !pieceLocked) {
         selected = [x, y];
         validList = targetsFrom(state, y, x);
-      } else if (!pieceLocked) {
-        selected = null;
-        validList = [];
+      } else {
+        // a square the selected piece can't move to
+        if (selected) playSound("illegal");
+        if (!pieceLocked) {
+          selected = null;
+          validList = [];
+        }
       }
     }
 
@@ -887,10 +954,18 @@ let sketch = function (p) {
 
   // Plays a move ([fromY, fromX, toY, toX]) and hands over to the AI if
   // it's the AI's turn next
-  const makeMove = (move) => {
+  // `auto`: played by the AI or a replay, not clicked
+  const makeMove = (move, auto = false) => {
     hint = null; // a hint is for the position it was asked in
     const before = state;
     state = applyMove(state, move);
+
+    // Sounds, a little apart when there's more than one (a capture that
+    // ends in a fall). AI and replay moves are silent with no delay, as
+    // they'd come too fast to follow.
+    if (!auto || aiDelay >= 250) {
+      moveSounds(before, move, state).forEach((event, i) => playSound(event, i * 0.15));
+    }
 
     // Record the turn once it's over (after any chain jumps or fall choice)
     turnSteps.push({ before, move, after: state });
@@ -969,6 +1044,23 @@ let sketch = function (p) {
     renderHistory();
     updateStatus();
     p.redraw();
+  };
+
+  /* SOUND */
+
+  const showSoundSetting = () => {
+    document.getElementById("sound-toggle").textContent = soundOn ? "Sound: on" : "Sound: off";
+  };
+
+  // Sound on or off (S), kept between visits
+  const toggleSound = () => {
+    soundOn = !soundOn;
+    try {
+      localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off");
+    } catch {
+      // storage unavailable: the setting lasts until the page closes
+    }
+    showSoundSetting();
   };
 
   /* EDITING THE MOVE LIST */
@@ -1086,7 +1178,7 @@ let sketch = function (p) {
       if (!replay) return; // still loading
       aiTimer = setTimeout(() => {
         aiTimer = null;
-        makeMove(replay.moves[replayStep++]);
+        makeMove(replay.moves[replayStep++], true);
       }, aiDelay);
       return;
     }
@@ -1095,7 +1187,8 @@ let sketch = function (p) {
       aiTimer = null;
       const { difficulty, style, ...pieces } = preferences[state.turn];
       makeMove(
-        computerMove(state, state.turn, difficulty, style, Math.random, pieces)
+        computerMove(state, state.turn, difficulty, style, Math.random, pieces),
+        true
       );
     }, aiDelay);
   };
