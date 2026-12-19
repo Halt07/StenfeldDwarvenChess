@@ -12,6 +12,7 @@ import {
   pieceTypes,
   normalize,
   newGame,
+  MODES,
   applyMove,
   legalMoves,
   gameResult,
@@ -95,13 +96,20 @@ export function playTurn(state, turn) {
   return { state, steps };
 }
 
+// The game mode a written game names in a comment line such as
+// "// Mode: Survival" (see MODES in rules.js), or null if it names none
+export function replayMode(text) {
+  const named = text.match(/^\s*\/\/\s*Mode:\s*(\w+)/im)?.[1].toLowerCase();
+  return named && Object.hasOwn(MODES, named) ? named : null;
+}
+
 // The moves ([fromY, fromX, toY, toX]) that play the written turns from the
-// start of a game (see playTurn). If a turn can't be played, `error` says
-// which, and `moves` stop before it.
-export function replayMoves(text) {
+// start of a game in `mode` (see MODES in rules.js, and playTurn). If a turn
+// can't be played, `error` says which, and `moves` stop before it.
+export function replayMoves(text, mode = "standard") {
   const turns = readTurns(text);
   const moves = [];
-  let state = newGame();
+  let state = newGame(mode);
 
   for (const [i, turn] of turns.entries()) {
     const fail = (why) => ({ moves, turns: i, error: `${rowName(i)} (${turn}): ${why}` });

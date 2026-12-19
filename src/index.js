@@ -16,6 +16,7 @@ import {
   normalize,
   comparePieces,
   newGame,
+  MODES,
   applyMove,
   gameResult,
   drawReason,
@@ -28,8 +29,9 @@ import {
 } from "./rules.js";
 import { describeTurn } from "./moveNotation.js";
 import { kingCorners, slateCorners, graniteCorners, returnCorners } from "./pieceShapes.js";
-import { replayMoves, square, rowName } from "./replay.js";
+import { replayMoves, replayMode, square, rowName } from "./replay.js";
 import { createGameSounds } from "./sounds/index.js";
+import { survivalScore } from "./score.js";
 
 /* GLOBAL VARIABLES */
 
@@ -66,6 +68,29 @@ let aiTimer = null; // pending AI move (or replay move), cancelled on reset
 const REPLAY_FILE = import.meta.env.DEV
   ? import.meta.env.VITE_REPLAY_FILE?.trim().replace(/^\.?\//, "") || null
   : null;
+// The game mode (see MODES in rules.js), from the address: Standard at the
+// top (/StenfeldDwarvenChess/), the others under it, e.g.
+// /StenfeldDwarvenChess/Endless. Anything else plays Standard.
+const BASE = import.meta.env.BASE_URL; // "/StenfeldDwarvenChess/", or "/" in dev
+const MODE = (() => {
+  const path = window.location.pathname;
+  const name = path.startsWith(BASE) ? path.slice(BASE.length).split("/")[0].toLowerCase() : "";
+  return Object.hasOwn(MODES, name) ? name : "standard";
+})();
+// The guide, at the top whichever mode's address the game is at
+const GUIDE_URL = `${BASE}guide.html`;
+
+// Plays a written game from this mode's start. A game that names another
+// mode ("// Mode: Survival") isn't played: it says where to open it. One
+// naming no mode plays in this one.
+const replayInMode = (text) => {
+  const named = replayMode(text) ?? MODE;
+  if (named === MODE) return replayMoves(text, MODE);
+  const { name } = MODES[named];
+  const where = named === "standard" ? BASE : `${BASE}${name}`;
+  return { moves: [], turns: 0, error: `it's a ${name} game: open it at ${where}` };
+};
+
 // The game being replayed: the dev file once it's read, or a game pasted
 // into the move list (see editMoveList). { moves, turns, error } from
 // replayMoves, plus its name for the status line and the text it came from.
@@ -398,12 +423,20 @@ let sketch = function (p) {
       document.addEventListener(type, sounds.unlock, true);
     }
     document.getElementById("sound-toggle").addEventListener("click", toggleSound);
+    // The mode in the title (Standard isn't named), and the guide link
+    // pointing at the top
+    if (MODE !== "standard") {
+      const title = `Stenfeld - Dwarven Chess: ${MODES[MODE].name}`;
+      document.querySelector("h1").textContent = title;
+      document.title = title;
+    }
+    document.getElementById("guide-link").href = GUIDE_URL;
     // The guide link in the piece key, when the key is under the board
     const key = document.getElementById("key");
     const overKeyLink = (event) =>
       guideLink !== null && event.offsetY >= guideLink.top && event.offsetY <= guideLink.bottom;
     key.addEventListener("click", (event) => {
-      if (overKeyLink(event)) window.open("guide.html", "_blank");
+      if (overKeyLink(event)) window.open(GUIDE_URL, "_blank");
     });
     key.addEventListener("mousemove", (event) => {
       key.style.cursor = overKeyLink(event) ? "pointer" : "default";
@@ -471,7 +504,7 @@ let sketch = function (p) {
     } else if (key === "s") {
       toggleSound();
     } else if (key === "g") {
-      window.open("guide.html", "_blank");
+      window.open(GUIDE_URL, "_blank");
     } else {
       return;
     }
@@ -488,7 +521,7 @@ let sketch = function (p) {
         throw new Error("file not found in the project");
       }
       const text = await response.text();
-      replay = { ...replayMoves(text), name: REPLAY_FILE, text };
+      replay = { ...replayInMode(text), name: REPLAY_FILE, text };
       if (replay.turns === 0 && !replay.error) {
         replay.error = "no moves found in the file";
       }
@@ -616,7 +649,7 @@ let sketch = function (p) {
   const startGame = () => {
     console.log("Resetting Game");
     // initialize game
-    state = newGame();
+    state = newGame(MODE);
     positions = [state];
     viewing = null;
     selected = null;
@@ -821,9 +854,19 @@ let sketch = function (p) {
     if (editing) {
       status = "Editing the move list: paste or type a game, then press Run game.";
     }
+    if (MODE === "survival" && !editing) status += `<br><small>${scoreText()}</small>`;
     if (replay || REPLAY_FILE) status += `<br><small>${replayStatus()}</small>`;
     if (hint && viewing === null) status += `<br><small>Hint: ${hint.text}</small>`;
     document.getElementById("status").innerHTML = status;
+  };
+
+  // Survival's score line: as of the position shown when stepping through
+  const scoreText = () => {
+    const shown = viewing === null ? positions : positions.slice(0, viewing + 1);
+    const { pieces, piecePoints, turns, turnPoints, total } = survivalScore(shown);
+    const over = viewing === null && gameResult(state) !== RESULT.playing;
+    const taken = `${pieces} ${pieces === 1 ? "piece" : "pieces"} taken (${piecePoints})`;
+    return `${over ? "Final score" : "Score"} ${total}: ${taken}, ${turns} turns survived (${turnPoints})`;
   };
 
   // Progress line under the status while replaying a file
@@ -983,7 +1026,7 @@ let sketch = function (p) {
     const y = p.floor(p.mouseY / squareSize);
     // The guide link under the piece key opens the guide in a new tab
     if (overGuideLink()) {
-      window.open("guide.html", "_blank");
+      window.open(GUIDE_URL, "_blank");
       return;
     }
     if (viewing !== null) return; // looking at an earlier position
@@ -1202,7 +1245,7 @@ let sketch = function (p) {
   const runMoveList = () => {
     const text = document.getElementById("history-edit").value;
     closeEditor();
-    const played = replayMoves(text);
+    const played = replayInMode(text);
     if (played.turns === 0 && !played.error) {
       replay = text.trim()
         ? { ...played, error: "no moves found in the text", name: "the pasted game", text }

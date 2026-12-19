@@ -21,6 +21,7 @@ import {
   marbleOf,
   normalize,
 } from "../../src/rules.js";
+import { survivalScore } from "../../src/score.js";
 import { describeTurn } from "../../src/moveNotation.js";
 
 // A seeded random number generator (mulberry32): numbers in [0, 1), the same
@@ -110,7 +111,8 @@ export function piecesLeft(board) {
   }
   return left;
 }
-export const STARTING_PIECES = piecesLeft(newGame().board);
+// Each side's pieces at the start of a game in `mode` (see MODES)
+export const startingPieces = (mode = "standard") => piecesLeft(newGame(mode).board);
 
 const COLOR_NAME = { [pieceTypes.red]: "red", [pieceTypes.black]: "black" };
 
@@ -123,11 +125,12 @@ const COLOR_NAME = { [pieceTypes.red]: "red", [pieceTypes.black]: "black" };
 //            else null
 //   turns:   every turn in move notation, Red's first
 //   left:    pieces of each kind each side has at the end
-export function playGame({ seed, red, black, cap = 800 }) {
+export function playGame({ seed, red, black, cap = 800, mode = "standard" }) {
   const random = seededRandom(seed);
   const sides = { [pieceTypes.red]: red, [pieceTypes.black]: black };
-  let state = newGame();
+  let state = newGame(mode);
   const turns = [];
+  const positions = [state]; // after each turn, for Survival's score
   let steps = [];
 
   while (gameResult(state) === RESULT.playing && state.turnNumber < cap) {
@@ -143,6 +146,7 @@ export function playGame({ seed, red, black, cap = 800 }) {
     steps.push({ before, move, after: state });
     if (state.turn !== before.turn) {
       turns.push(describeTurn(steps));
+      positions.push(state);
       steps = [];
     }
   }
@@ -159,6 +163,7 @@ export function playGame({ seed, red, black, cap = 800 }) {
   }
   return {
     seed,
+    mode,
     red,
     black,
     cap,
@@ -167,6 +172,8 @@ export function playGame({ seed, red, black, cap = 800 }) {
     reason: how === "draw" || how === "on pieces" ? drawReason(state) : null,
     length: turns.length,
     left: piecesLeft(state.board),
+    // Survival only: Red's score (see src/score.js)
+    ...(mode === "survival" ? { score: survivalScore(positions) } : {}),
     turns,
   };
 }

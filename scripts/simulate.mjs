@@ -8,6 +8,8 @@
 //   --games N        games to play [32]
 //   --level L        random, novice, easy, medium, hard, advanced,
 //                    expert or champion, for both sides [medium]
+//   --mode M         game mode: standard, endless, strike, elite or
+//                    survival (see MODES in src/rules.js) [standard]
 //   --style S        a style, a comma list, or "all" [all]. Each style plays
 //                    two games in turn (one with A as Red, one as Black), both
 //                    sides the same style unless --a / --b say otherwise.
@@ -37,7 +39,8 @@ import { mkdirSync, createWriteStream, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STYLES } from "../src/ai.js";
-import { playGame, defaultSide, applySpec, STARTING_PIECES } from "./sim/game.mjs";
+import { MODES } from "../src/rules.js";
+import { playGame, defaultSide, applySpec, startingPieces } from "./sim/game.mjs";
 
 if (!isMainThread) {
   // A worker: plays the games it's sent, one at a time
@@ -61,7 +64,7 @@ function gameFor(options, job) {
     aColor,
     a: options.a,
     b: options.b,
-    ...playGame({ seed: options.seed + job, red, black, cap: options.cap }),
+    ...playGame({ seed: options.seed + job, red, black, cap: options.cap, mode: options.mode }),
   };
 }
 
@@ -71,6 +74,7 @@ async function main() {
     options: {
       games: { type: "string", default: "32" },
       level: { type: "string", default: "medium" },
+      mode: { type: "string", default: "standard" },
       style: { type: "string", default: "all" },
       a: { type: "string", default: "" },
       b: { type: "string", default: "" },
@@ -98,8 +102,12 @@ async function main() {
     }
     return n;
   };
+  if (!Object.hasOwn(MODES, values.mode)) {
+    throw new Error(`unknown mode "${values.mode}" (${Object.keys(MODES).join(", ")})`);
+  }
   const options = {
     level: values.level,
+    mode: values.mode,
     styles: values.style === "all" ? Object.keys(STYLES) : values.style.split(",").map((s) => s.trim()),
     a: values.a,
     b: values.b,
@@ -119,7 +127,7 @@ async function main() {
   const file = createWriteStream(out);
   const workerCount = Math.min(number("workers"), games);
   console.error(
-    `Playing ${games} ${options.level} games (styles: ${options.styles.join(", ")}; ` +
+    `Playing ${games} ${options.level} ${options.mode} games (styles: ${options.styles.join(", ")}; ` +
       `A: ${options.a || "defaults"}; B: ${options.b || "defaults"}; cap ${options.cap}; ` +
       `seeds ${options.seed}-${options.seed + games - 1}) on ${workerCount} workers, saving to ${out}`
   );
@@ -207,7 +215,8 @@ function sideStats(records, colorOf) {
       if (piece === "M" && turn.includes("x")) marbleCaptures++;
     });
     const left = r.left[colorOf(r)];
-    for (const kind of Object.keys(lost)) lost[kind] += STARTING_PIECES.red[kind] - left[kind];
+    const start = startingPieces(r.mode)[colorOf(r)];
+    for (const kind of Object.keys(lost)) lost[kind] += start[kind] - left[kind];
   }
   const n = records.length;
   const totalMoves = Object.values(moves).reduce((s, m) => s + m, 0);
@@ -236,6 +245,16 @@ function block(records) {
     `Length: median ${fixed(median(lengths))}, average ${fixed(average(lengths))}, ` +
       `under 400 turns ${pct(count((r) => r.length < 400), n)}`,
   ];
+  // Survival: Red's score (see src/score.js)
+  const scored = records.filter((r) => r.score);
+  if (scored.length) {
+    const totals = scored.map((r) => r.score.total);
+    const taken = scored.map((r) => r.score.pieces);
+    lines.push(
+      `Survival score: median ${fixed(median(totals))}, average ${fixed(average(totals))}, ` +
+        `best ${Math.max(...totals)}; pieces taken: average ${fixed(average(taken))}, most ${Math.max(...taken)}`
+    );
+  }
   const called = records.filter((r) => r.reason);
   if (called.length) {
     const reasons = {};
@@ -266,7 +285,8 @@ function summary(records) {
   records = [...records].sort((x, y) => x.seed - y.seed);
   const describe = (spec) => spec || "defaults";
   const specs = [...new Set(records.map((r) => `A: ${describe(r.a)}; B: ${describe(r.b)}`))];
-  const out = [`Summary (${specs.join(" | ")}; score = wins + half of draws, over finished games)`, ""];
+  const modes = [...new Set(records.map((r) => r.mode ?? "standard"))];
+  const out = [`Summary (mode ${modes.join(", ")}; ${specs.join(" | ")}; score = wins + half of draws, over finished games)`, ""];
   out.push("All games", ...block(records).map((l) => `  ${l}`));
 
   const groups = new Map();

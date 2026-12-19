@@ -1,0 +1,28 @@
+// Mode: Survival
+// The most pieces Red took in 64 Survival games: 12 of Black's 14, the last one Black's Marble, so Red won (41 turns).
+// Score 1601: 12 pieces taken (1560), 41 turns survived (41).
+// Simulated Medium AI vs AI game (Reckless vs Reckless), seed 49.
+// Watch it at /StenfeldDwarvenChess/Survival by pasting the moves into the move list, or in
+// the dev server: VITE_REPLAY_FILE=replays/survival-most-pieces.txt pnpm start, then open /Survival.
+
+1.	G F2-F3	G A7-A6
+2.	G D2-D3	M E9-F9
+3.	G F3-F4	B G7-F6
+4.	G F4-F5	S I9~G7
+5.	G F5xF7xD7xB7xB9xD9xD7	G G9-G8
+6.	M E2-E1	G I7-I6
+7.	M E1-F2	B F8-E7
+8.	G D7xF7xH9xH7xF7	G A6-B6
+9.	G F7-F8	M F9xF7
+10.	G D3-D4	G I6-I5
+11.	M F2-E1	G B6-B5
+12.	G D4-D5	S A9-B8
+13.	M E1-F2	S B8-A7
+14.	M F2-G1	S A7-B6
+15.	M G1-F2	M F7-E7
+16.	G D5-D6	M E7xC5
+17.	M F2-E2	S B6~D4
+18.	M E2-F1	S D4-E3
+19.	M F1-E2	G I5-H5
+20.	M E2xE4	M C5-D5
+21.	M E4xC6#

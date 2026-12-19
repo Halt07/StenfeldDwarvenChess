@@ -285,7 +285,9 @@ function recordPosition(prev, next, pieceGone) {
   for (let node = history; node; node = node.prev) {
     if (node.key === key) repeats++;
   }
-  return { ...next, history: { key, prev: history }, repeats };
+  // The game's mode (see MODES) carries over from move to move
+  const mode = next.mode ?? prev.mode ?? "standard";
+  return { ...next, mode, history: { key, prev: history }, repeats };
 }
 
 // Basalt reaching either end row falls (+8); a Fallen Basalt reaching either
@@ -485,21 +487,62 @@ export function applyMove(state, [fromY, fromX, toY, toX]) {
   );
 }
 
+/* GAME MODES */
+
+// Starting layouts, as Red's pieces (B Basalt, S Slate, G Granite, M Marble)
+// on Red's side of the board; Black's are the same, mirrored onto rows 7-9
+export const LAYOUTS = {
+  // 7 Basalts, 2 Slates, 4 Granites and the Marble
+  standard: "S A1, G C1, M E1, G G1, S I1, B B2, B D2, B F2, B H2, G A3, B C3, B E3, B G3, G I3",
+  // No Basalts: Slates beside the Marble, Granites across row 2, Slates on
+  // the edges of row 3
+  strike: "S D1, M E1, S F1, G B2, G C2, G G2, G H2, S A3, S I3",
+  // The Marble and two Granites
+  survival: "G D2, M E2, G F2",
+};
+
+// Game modes, each played at its own address (/StenfeldDwarvenChess/<path>;
+// Standard at the top). Each side's starting layout, and whether the game is
+// called after DRAW_AFTER moves without a break (repetition and shuffling
+// always apply).
+export const MODES = {
+  standard: { name: "Standard", red: "standard", black: "standard", noBreaksDraw: true },
+  endless: { name: "Endless", red: "standard", black: "standard", noBreaksDraw: false },
+  strike: { name: "Strike", red: "strike", black: "standard", noBreaksDraw: true },
+  elite: { name: "Elite", red: "strike", black: "strike", noBreaksDraw: true },
+  // How long Red survives and how many pieces it takes with it (to be scored
+  // on that; not yet), so like Endless it isn't drawn for want of breaks
+  survival: { name: "Survival", red: "survival", black: "standard", noBreaksDraw: false },
+};
+
+const PIECE_CODES = {
+  [pieceTypes.red]: { B: pieceTypes.red, S: pieceTypes.redSlate, G: pieceTypes.redGranite, M: pieceTypes.redMarble },
+  [pieceTypes.black]: { B: pieceTypes.black, S: pieceTypes.blackSlate, G: pieceTypes.blackGranite, M: pieceTypes.blackMarble },
+};
+
+// The starting board for a mode: Red's layout on rows 1-3, Black's mirrored
+// onto rows 9-7
+export function startingBoard(mode = "standard") {
+  const board = Array.from({ length: BOARD_SIZE }, () => new Array(BOARD_SIZE).fill(pieceTypes.none));
+  for (const color of [pieceTypes.red, pieceTypes.black]) {
+    const layout = LAYOUTS[MODES[mode][color === pieceTypes.red ? "red" : "black"]];
+    for (const placed of layout.split(",")) {
+      const [kind, square] = placed.trim().split(" ");
+      const x = "ABCDEFGHI".indexOf(square[0]);
+      const row = Number(square[1]); // 1-9, Red's side first
+      const y = color === pieceTypes.red ? BOARD_SIZE - row : row - 1;
+      board[y][x] = PIECE_CODES[color][kind];
+    }
+  }
+  return board;
+}
+
 /* GAME STATE */
 
-export const newGame = () =>
+export const newGame = (mode = "standard") =>
   recordPosition({}, {
-  board: [
-    [6, 0, 8, 0, 4, 0, 8, 0, 6],
-    [0, 2, 0, 2, 0, 2, 0, 2, 0],
-    [8, 0, 2, 0, 2, 0, 2, 0, 8],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [7, 0, 1, 0, 1, 0, 1, 0, 7],
-    [0, 1, 0, 1, 0, 1, 0, 1, 0],
-    [5, 0, 7, 0, 3, 0, 7, 0, 5],
-  ],
+  mode,
+  board: startingBoard(mode),
   turn: pieceTypes.red,
   turnsSinceEvent: 0,
   turnNumber: 0,
@@ -588,10 +631,12 @@ export function winnerOnPieces(board) {
 // can still have one, so check that first (see endedOnPieces).
 // Shuffling is checked first: its rule is stricter, so a shuffle that also
 // repeats the position or reaches DRAW_AFTER is judged as shuffling.
+// Endless and Survival have no "no breaks" rule.
 export function drawReason(state) {
   if (shufflerOf(state) !== null) return "shuffling";
   if (state.repeats >= REPEATS_FOR_DRAW) return "repetition";
-  if (state.turnsSinceEvent >= DRAW_AFTER) return "no breaks";
+  const { noBreaksDraw } = MODES[state.mode ?? "standard"];
+  if (noBreaksDraw && state.turnsSinceEvent >= DRAW_AFTER) return "no breaks";
   return null;
 }
 

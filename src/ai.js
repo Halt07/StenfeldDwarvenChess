@@ -163,7 +163,10 @@ const IMPATIENT = {
 };
 const LONG_GAME = { start: 80, full: 200 };
 const EMPTYING = { start: 10, full: 18 };
-const STARTING_PIECES = newGame().board.flat().filter(Boolean).length;
+// Pieces on the board at the start of each mode's game (see MODES)
+const startingPieces = {};
+const piecesAtStart = (mode = "standard") =>
+  (startingPieces[mode] ??= newGame(mode).board.flat().filter(Boolean).length);
 
 const rising = (value, start, full) =>
   start >= full ? 0 : Math.min(1, Math.max(0, (value - start) / (full - start)));
@@ -177,7 +180,7 @@ function impatience(state, patience) {
   return Math.max(
     rising(state.turnsSinceEvent, patience, DRAW_AFTER),
     rising(state.turnNumber ?? 0, LONG_GAME.start, LONG_GAME.full),
-    rising(STARTING_PIECES - pieces, EMPTYING.start, EMPTYING.full)
+    rising(piecesAtStart(state.mode) - pieces, EMPTYING.start, EMPTYING.full)
   );
 }
 

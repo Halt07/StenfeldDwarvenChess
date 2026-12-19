@@ -2,7 +2,8 @@
 // saved in scripts/test-snapshot.json:
 //   - every replay file in replays/ is played through the rules: how far it
 //     gets (and why it stops), the result, and the final position
-//   - a few short seeded AI vs AI games: every turn
+//   - a few short seeded AI vs AI games, in each game mode: every turn
+//   - a few rules checked directly (rule checks below)
 // A change that alters play fails here and names the first difference. If
 // the change was intended (a rule or AI change), save the new results with
 //   pnpm test --update
@@ -11,9 +12,10 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { replayMoves, rowName } from "../src/replay.js";
-import { newGame, applyMove, gameResult, RESULT } from "../src/rules.js";
+import { replayMoves, replayMode, rowName } from "../src/replay.js";
+import { newGame, applyMove, gameResult, RESULT, DRAW_AFTER } from "../src/rules.js";
 import { playGame, defaultSide } from "./sim/game.mjs";
+import { survivalScore } from "../src/score.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const snapshotFile = join(root, "scripts", "test-snapshot.json");
@@ -36,10 +38,13 @@ const RESULT_NAME = {
   [RESULT.draw]: "draw",
 };
 
-// How a replay file plays: turns played, why it stopped, and where it ended
+// How a replay file plays: turns played, why it stopped, and where it ended.
+// Played in the mode the file names ("// Mode: Survival"), else Standard.
 function playReplay(path) {
-  const { moves, turns, error } = replayMoves(readFileSync(path, "utf8"));
-  let state = newGame();
+  const text = readFileSync(path, "utf8");
+  const mode = replayMode(text) ?? "standard";
+  const { moves, turns, error } = replayMoves(text, mode);
+  let state = newGame(mode);
   for (const move of moves) state = applyMove(state, move);
   return {
     turns,
@@ -50,7 +55,8 @@ function playReplay(path) {
   };
 }
 
-// Short AI games across the levels and styles: [name, level, style, cap]
+// Short AI games across the levels, styles and modes:
+// [name, level, style, cap, mode (standard if left out)]
 const AI_GAMES = [
   ["easy reckless", "easy", "reckless", 60],
   ["medium casual", "medium", "casual", 60],
@@ -63,11 +69,38 @@ const AI_GAMES = [
   ["hard balanced", "hard", "balanced", 40],
   ["expert balanced", "expert", "balanced", 20],
   ["champion defensive", "champion", "defensive", 20],
+  ["endless medium", "medium", "balanced", 40, "endless"],
+  ["strike medium", "medium", "casual", 40, "strike"],
+  ["elite medium", "medium", "aggressive", 40, "elite"],
+  ["survival medium", "medium", "balanced", 40, "survival"],
 ];
-const playAI = ([, level, style, cap], seed) => {
+const playAI = ([, level, style, cap, mode = "standard"], seed) => {
   const side = defaultSide(level, style);
-  return playGame({ seed, red: side, black: side, cap }).turns;
+  return playGame({ seed, red: side, black: side, cap, mode }).turns;
 };
+
+// Rules checked directly: [name, check returning true if it holds]
+const afterNoBreaks = (mode) => ({ ...newGame(mode), turnsSinceEvent: DRAW_AFTER });
+const RULE_CHECKS = [
+  ["Standard is drawn after 100 moves without a break", () => gameResult(afterNoBreaks("standard")) === RESULT.draw],
+  ["Endless isn't drawn after 100 moves without a break", () => gameResult(afterNoBreaks("endless")) === RESULT.playing],
+  ["Survival isn't drawn after 100 moves without a break", () => gameResult(afterNoBreaks("survival")) === RESULT.playing],
+  ["Endless keeps the repetition rule", () => gameResult({ ...newGame("endless"), repeats: 3 }) === RESULT.draw],
+  // Red takes a Black Basalt (40) and a Granite (80) on its turn: 120, plus
+  // 1 point for the turn
+  [
+    "Survival scores pieces taken and turns",
+    () => {
+      const start = newGame("survival");
+      const board = start.board.map((row) => row.slice());
+      board[1][1] = 0; // Basalt B8
+      board[0][2] = 0; // Granite C9
+      const { pieces, total } = survivalScore([start, { ...start, board, turn: start.turn === 1 ? 2 : 1 }]);
+      return pieces === 2 && total === 121;
+    },
+  ],
+  ["A move keeps the game's mode", () => applyMove(newGame("survival"), [7, 4, 6, 4]).mode === "survival"],
+];
 
 const actual = { replays: {}, ai: {} };
 for (const path of replayFiles(join(root, "replays"))) {
@@ -136,6 +169,12 @@ for (const [name, now] of Object.entries(actual.ai)) {
   }
 }
 
-const total = Object.keys(actual.replays).length + AI_GAMES.length;
+// Rule checks
+for (const [name, check] of RULE_CHECKS) {
+  if (check()) console.log(`ok   rule: ${name}`);
+  else fail(`rule: ${name}`, "doesn't hold");
+}
+
+const total = Object.keys(actual.replays).length + AI_GAMES.length + RULE_CHECKS.length;
 console.log(failed ? `${failed} of ${total} checks failed` : `All ${total} checks pass`);
 process.exit(failed ? 1 : 0);
