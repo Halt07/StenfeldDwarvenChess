@@ -1,4 +1,4 @@
-// Simulated Expert AI vs AI game: casual Red vs balanced Black. Source: open-expert-a.jsonl game 3.
+// Simulated Champion AI vs AI game: casual Red vs balanced Black. Source: open-expert-a.jsonl game 3.
 // Original result: unfinished (the simulation stopped at its turn limit) after 20 turns.
 // Turn 14 (Black): B I5xG3xE1!D1. Under the new rule the Basalt keeps jumping from D1
 // and could break the Marble. The replay stops before that turn and the game

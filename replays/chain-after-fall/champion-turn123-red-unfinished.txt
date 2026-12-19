@@ -1,4 +1,4 @@
-// Simulated Expert AI vs AI game: casual Red vs casual Black (likes granite +2). Source: pref4/expert-granite-2-b.jsonl game 24.
+// Simulated Champion AI vs AI game: casual Red vs casual Black (likes granite +2). Source: pref4/expert-granite-2-b.jsonl game 24.
 // Original result: unfinished (the simulation stopped at its turn limit) after 400 turns.
 // Turn 123 (Red): B E5xG7xE9!D9. Under the new rule the Basalt keeps jumping from D9
 // and could break the Marble. The replay stops before that turn and the game

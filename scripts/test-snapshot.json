@@ -150,43 +150,43 @@
       "result": "playing",
       "position": "008000000/000806800/200020207/000206000/001000281/070001400/001007002/010131000/507000005"
     },
-    "replays/chain-after-fall/expert-turn014-black-unfinished.txt": {
+    "replays/chain-after-fall/champion-turn014-black-unfinished.txt": {
       "turns": 13,
       "error": "row 7, Black (B I5xG3xE1!D1): the turn isn't finished",
       "result": "playing",
       "position": "008000806/020242020/806000008/020200000/000000002/000101010/000000007/710131010/507000705"
     },
-    "replays/chain-after-fall/expert-turn021-red-drew.txt": {
+    "replays/chain-after-fall/champion-turn021-red-drew.txt": {
       "turns": 20,
       "error": "row 11, Red (B E5xC7xE9!F9): the turn isn't finished",
       "result": "playing",
       "position": "608000800/020242020/000000608/820200020/000010000/000001010/005000007/717131010/000000705"
     },
-    "replays/chain-after-fall/expert-turn042-black-unfinished.txt": {
+    "replays/chain-after-fall/champion-turn042-black-unfinished.txt": {
       "turns": 41,
       "error": "row 21, Black (B A5xC3xE1!F1): the turn isn't finished",
       "result": "playing",
       "position": "000800000/080400000/006020002/800205028/200010106/010001007/700000000/000131010/007000700"
     },
-    "replays/chain-after-fall/expert-turn080-black-unfinished.txt": {
+    "replays/chain-after-fall/champion-turn080-black-unfinished.txt": {
       "turns": 79,
       "error": "row 40, Black (B I3xG1!F1): the turn isn't finished",
       "result": "playing",
       "position": "000000000/000040000/000020200/000200000/282060280/008600008/701010172/017131710/500000005"
     },
-    "replays/chain-after-fall/expert-turn123-red-unfinished.txt": {
+    "replays/chain-after-fall/champion-turn123-red-unfinished.txt": {
       "turns": 122,
       "error": "row 62, Red (B E5xG7xE9!D9): the turn isn't finished",
       "result": "playing",
       "position": "008000806/080042000/200060002/000002020/100010500/000500700/700000008/070003000/000000070"
     },
-    "replays/chain-after-fall/expert-turn238-black-unfinished.txt": {
+    "replays/chain-after-fall/champion-turn238-black-unfinished.txt": {
       "turns": 124,
       "error": "row 63, Red (G C1-C2): the game is already over",
       "result": "draw",
       "position": "008000800/020202020/006040608/080200020/002000001/010101000/105030100/000707000/007000000"
     },
-    "replays/chain-after-fall/expert-turn243-red-lost.txt": {
+    "replays/chain-after-fall/champion-turn243-red-lost.txt": {
       "turns": 100,
       "error": "row 51, Red (G G3-G2): the game is already over",
       "result": "draw",
@@ -608,6 +608,50 @@
       "G I9-H9",
       "S I1~G3",
       "G A7-B7"
+    ],
+    "expert balanced": [
+      "B C3-D4",
+      "B G7-H6",
+      "G A3-A4",
+      "B C7-D6",
+      "B G3-H4",
+      "S I9~G7",
+      "S A1~C3",
+      "S A9~C7",
+      "B H4-I5",
+      "B E7-F6",
+      "M E1-E2",
+      "G C9-B9",
+      "B H2-G3",
+      "G I7-I6",
+      "G I3-I4",
+      "G I6-I7",
+      "M E2-D3",
+      "G B9-A9",
+      "B E3-F4",
+      "B F6-G5"
+    ],
+    "champion defensive": [
+      "M E1-E2",
+      "M E9-E8",
+      "B C3-D4",
+      "B C7-D6",
+      "S A1~C3",
+      "S A9~C7",
+      "B G3-H4",
+      "B G7-H6",
+      "G A3-B3",
+      "S I9~G7",
+      "B H2-G3",
+      "B E7-F6",
+      "G G1-F1",
+      "B D8-E7",
+      "G F1-G1",
+      "G C9-D9",
+      "S I1-H2",
+      "G A7-B7",
+      "S H2~F4",
+      "G B7-B6"
     ]
   }
 }

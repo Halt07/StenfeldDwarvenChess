@@ -1,4 +1,4 @@
-// Example replay: an Expert AI vs AI game from the simulations, won by Red (267 turns).
+// Example replay: a Champion AI vs AI game from the simulations, won by Red (267 turns).
 // Start the dev server with  VITE_REPLAY_FILE=replays/example.txt pnpm start
 // Any layout works: one turn per line, or the move list copied from the page.
 

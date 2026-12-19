@@ -1,4 +1,4 @@
-// Simulated Expert AI vs AI game: casual Red vs casual Black. Source: pref4/expert-none-0-b.jsonl game 24.
+// Simulated Champion AI vs AI game: casual Red vs casual Black. Source: pref4/expert-none-0-b.jsonl game 24.
 // Original result: a draw after 313 turns.
 // Turn 21 (Red): B E5xC7xE9!F9. Under the new rule the Basalt keeps jumping from F9
 // and could break the Marble. The replay stops before that turn and the game

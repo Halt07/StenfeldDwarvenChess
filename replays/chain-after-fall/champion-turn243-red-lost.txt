@@ -1,4 +1,4 @@
-// Simulated Expert AI vs AI game: defensive Red vs defensive Black (likes granite +1). Source: pref9/expert-def-granite-1.jsonl game 16.
+// Simulated Champion AI vs AI game: defensive Red vs defensive Black (likes granite +1). Source: pref9/expert-def-granite-1.jsonl game 16.
 // Original result: Black won after 302 turns.
 // Turn 243 (Red): B G7xE9!F9. Under the new rule the Basalt keeps jumping from F9
 // and could break the Marble. The replay stops before that turn and the game

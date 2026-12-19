@@ -61,6 +61,8 @@ const AI_GAMES = [
   ["random", "random", "balanced", 60],
   ["novice casual", "novice", "casual", 60],
   ["hard balanced", "hard", "balanced", 40],
+  ["expert balanced", "expert", "balanced", 20],
+  ["champion defensive", "champion", "defensive", 20],
 ];
 const playAI = ([, level, style, cap], seed) => {
   const side = defaultSide(level, style);

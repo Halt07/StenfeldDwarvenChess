@@ -27,7 +27,8 @@ export const DIFFICULTIES = {
   medium: { label: "Medium", depth: 3, margin: 2, blunderChance: 0.15 },
   hard: { label: "Hard", depth: 4, margin: 2, blunderChance: 0.05 },
   advanced: { label: "Advanced", depth: 4, margin: 1, blunderChance: 0.01 },
-  expert: { label: "Expert", depth: 5, margin: 0, blunderChance: 0 },
+  expert: { label: "Expert", depth: 5, margin: 1, blunderChance: 0.03 },
+  champion: { label: "Champion", depth: 5, margin: 0, blunderChance: 0 },
 };
 export const DEFAULT_DIFFICULTY = "medium";
 // The hint button's search: Advanced's depth, but always a best move (no

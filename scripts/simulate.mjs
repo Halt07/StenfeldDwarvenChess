@@ -1,12 +1,13 @@
 // The simulation harness: plays AI vs AI games and summarizes them.
 //
 //   pnpm simulate --games 64 --level advanced
-//   pnpm simulate --games 32 --level expert --style balanced,defensive --a like.slate=1
+//   pnpm simulate --games 32 --level champion --style balanced,defensive --a like.slate=1
 //   pnpm simulate --summarize sims/one.jsonl sims/two.jsonl
 //
 // Options (defaults in brackets):
 //   --games N        games to play [32]
-//   --level L        random, novice, easy, medium, hard, advanced or expert, for both sides [medium]
+//   --level L        random, novice, easy, medium, hard, advanced,
+//                    expert or champion, for both sides [medium]
 //   --style S        a style, a comma list, or "all" [all]. Each style plays
 //                    two games in turn (one with A as Red, one as Black), both
 //                    sides the same style unless --a / --b say otherwise.
