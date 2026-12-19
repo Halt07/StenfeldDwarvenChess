@@ -52,11 +52,15 @@ function playReplay(path) {
 
 // Short AI games across the levels and styles: [name, level, style, cap]
 const AI_GAMES = [
-  ["medium reckless", "medium", "reckless", 60],
-  ["hard casual", "hard", "casual", 60],
-  ["hard aggressive", "hard", "aggressive", 60],
+  ["easy reckless", "easy", "reckless", 60],
+  ["medium casual", "medium", "casual", 60],
+  ["medium aggressive", "medium", "aggressive", 60],
   ["advanced balanced", "advanced", "balanced", 40],
   ["advanced defensive", "advanced", "defensive", 40],
+  // Added later: new games go last, as each game's seed is its place in this list
+  ["random", "random", "balanced", 60],
+  ["novice casual", "novice", "casual", 60],
+  ["hard balanced", "hard", "balanced", 40],
 ];
 const playAI = ([, level, style, cap], seed) => {
   const side = defaultSide(level, style);

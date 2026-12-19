@@ -18,7 +18,7 @@ Simulation results
   Piece preferences (Giving a preference of +1 and +2 to specific pieces over the default)
 
   504 games: Granite, Slate and Marble each liked at +1 and +2, plus a control (both sides on
-  defaults), 72 games per setting across Hard, Advanced and Expert. The side with the preference
+  defaults), 72 games per setting across Medium, Advanced and Expert. The side with the preference
   played a default AI, alternating colours and styles; games were capped at 200 turns. Over half hit the cap (mostly Advanced and Expert), and the control scored 0.60 where 0.50 was expected, so win-rate differences of about 0.10 are noise. The changes in style are clear.
 
   Setting      Moves with it   Score   Pieces lost per game (self / opponent)
@@ -41,7 +41,7 @@ Simulation results
 
   Piece preferences: larger run
 
-  1,344 games: the same seven settings, 192 games each (120 Hard, 72 Advanced), capped at 400 turns. Only 15-27% of games hit the cap, and the control now scores exactly 0.50, so these numbers are much more reliable than the first run's. With about 150 decided games per setting, a difference of about 0.04 is still within noise.
+  1,344 games: the same seven settings, 192 games each (120 Medium, 72 Advanced), capped at 400 turns. Only 15-27% of games hit the cap, and the control now scores exactly 0.50, so these numbers are much more reliable than the first run's. With about 150 decided games per setting, a difference of about 0.04 is still within noise.
 
   Setting      Moves with it   Score   W-L-D     Basalts lost (self / opponent)
   Control      Granite 45%     0.50    66-65-21  4.5 / 4.6
@@ -89,9 +89,9 @@ Simulation results
   - Defensive holds even against Aggressive (only 3 losses in 56 games) but almost never wins: no
     one has a reason to attack. This is what impatience and the draw dislike were added for.
   - Preferences are stronger at Expert: many moves score the same, so even +1 decides most
-    choices (Slate +1 rises to 37-55% of moves vs 20% at Hard). +0.5 may be the right size
+    choices (Slate +1 rises to 37-55% of moves vs 20% at Medium). +0.5 may be the right size
     for a subtle personality at Expert.
-  - The same three patterns as at Hard and Advanced, only stronger:
+  - The same three patterns as at Medium and Advanced, only stronger:
     The Granite Wall: at +1/+2 the Granites make 70-91% of moves, shuffling on the home rows
       (G C1-D1, G D1-C1, G A3-B3, G B3-A3). As a Defensive player it lost the fewest pieces of any
       setting (Basalts 2.5-2.8 vs the opponent's 3.3-3.4).
@@ -233,14 +233,14 @@ Simulation results
   Chances per 1,000 turns, and how often the Marble was in reach:
 
   Level    Before the AI knew the rule   With the rule known
-  Hard     1.4 (Marble in reach 47%)     0.9: Marble in reach 24 of 53, taken 45 (85%), won 21 games
+  Medium   1.4 (Marble in reach 47%)     0.9: Marble in reach 24 of 53, taken 45 (85%), won 21 games
   Advanced 1.0-1.7 (33-41%)              0.9: Marble in reach 2 of 55, taken 17 (31%), won 5 games
   Expert   0.7 (9%)                      0.2: Marble in reach 0 of 23, taken 4, won none
-  (Hard and Advanced: 384 games each; Expert: 288 games)
+  (Medium and Advanced: 384 games each; Expert: 288 games)
 
   - It only ever broke Granites (41) and Marbles (26), the pieces that stand on the second row.
     In 30 of 67 uses the defender's Marble was on its own second row.
-  - Viable against weaker play: at Hard it came up in 11% of games and won 5% of them outright.
+  - Viable against weaker play: at Medium it came up in 11% of games and won 5% of them outright.
     Advanced keeps its Marble out of it, and Expert stops the chance from arising at all. A tactic to
     learn early, and a counter to learn soon after.
   - The counter: the Fallen Basalt needs an empty square on your third row to land on, beyond the
@@ -249,10 +249,10 @@ Simulation results
     is the warning sign.
 
 
-  How games are won at each level (new rules; Hard and Advanced 384 games each, all four styles,
+  How games are won at each level (new rules; Medium and Advanced 384 games each, all four styles,
   no likes; Expert 288 games)
 
-                                   Hard          Advanced      Expert
+                                   Medium        Advanced      Expert
   Median length (turns)            133           150           382
   Draws                            2%            6%            29%
   Marble kills by a lone attacker  44%           27%           6%
@@ -277,17 +277,17 @@ Simulation results
   - Used 92 times in 128 games (about 0.7 per game), for example S G3~E5xG7 and S F4~D6xB8.
   - Not overpowered: liking Slates scored 0.47 (+1) and 0.42 (+2), against 0.53 and 0.42
     without it. Slates finish more games (10 against 4), but games aren't shorter.
-  - Not yet tested at Hard or Advanced, where, like the Avalanche, it may matter more.
+  - Not yet tested at Medium or Advanced, where, like the Avalanche, it may matter more.
 
 
   Breaks by piece, with and without the Avalanche and the Stenskred capture
 
   Three rule sets on the same seeds and styles: today's rules with the fall chain switched off
   ("no Avalanche"), today's rules ("now"), and today's rules plus the Stenskred capture ("+ strike").
-  Hard and Advanced: 384 games each, all four styles, no likes. Expert: 128 games (Defensive and
+  Medium and Advanced: 384 games each, all four styles, no likes. Expert: 128 games (Defensive and
   Balanced; no likes, Slate +1, Slate +2, Granite +2). Breaks per game, both sides together:
 
-                     Hard                      Advanced                  Expert
+                     Medium                    Advanced                  Expert
                      no Boom   now   +strike   no Boom   now   +strike   no Boom   now   +strike
   Basalt             3.74      3.69  3.64      4.49      4.28  4.08      3.05      3.01  3.00
   Fallen Basalt      0.11      0.08  0.07      0.16      0.14  0.13      0.23      0.27  0.30
@@ -301,7 +301,7 @@ Simulation results
 
   Who delivers the Marble kill (share of kills):
 
-                     Hard                      Advanced                  Expert
+                     Medium                    Advanced                  Expert
                      no Boom   now   +strike   no Boom   now   +strike   no Boom   now   +strike
   Granite            53%       50%   50%       47%       50%   50%       54%       58%   57%
   Marble             20%       19%   17%       44%       40%   42%       23%       21%   24%
@@ -309,22 +309,22 @@ Simulation results
   Slate (any)        10%       9%    7%        4%        4%    4%        9%        6%    15%
 
   - The Avalanche is rare (at most 1% of breaks) and doesn't take breaks from other pieces. Its
-    effect is the Marble kills it adds at Hard (21 of 376, 6%). Game length and results are
+    effect is the Marble kills it adds at Medium (21 of 376, 6%). Game length and results are
     the same with and without it at every level.
-  - The Stenskred capture raises Slate breaks by about 30-45% (Hard 1.11 to 1.57 per game,
+  - The Stenskred capture raises Slate breaks by about 30-45% (Medium 1.11 to 1.57 per game,
     Advanced 1.68 to 2.40, Expert 1.51 to 1.97). Some of that replaces ordinary Slate captures; the
     rest comes mostly from Granites and Marbles. Granite still delivers half of all Marble kills.
-  - Game length, draws and how games end barely change at Hard and Advanced. At Expert games run a
+  - Game length, draws and how games end barely change at Medium and Advanced. At Expert games run a
     little longer (median 353 to 389).
 
   The Slate strike in use:
-                                            Hard        Advanced    Expert
+                                            Medium      Advanced    Expert
   Strikes per game                          0.60        0.90        0.72
   Strike offered but the Slate stayed put   50          102         30
   Striking Slate broken on the next turn    12%         12%         13%
   Side with more strikes: won / lost        72 / 72     99 / 93     27 / 13
 
-  - Not overpowered at Hard or Advanced: striking more often doesn't win more games. At Expert the
+  - Not overpowered at Medium or Advanced: striking more often doesn't win more games. At Expert the
     side with more strikes won twice as often, possibly because the side that's winning gets
     more chances to strike; 40 games is too few to tell.
   - A fifth to a quarter of strike chances are passed up, for example when the Stenskred square
@@ -335,15 +335,15 @@ Simulation results
   Piece strength, compared with chess (breaks per piece per game with the Stenskred capture,
   Basalt = 1; each side has 7 Basalts, 2 Slates, 4 Granites and 1 Marble):
 
-                     Chess value    Hard     Advanced Expert
+                     Chess value    Medium   Advanced Expert
   Basalt             pawn 1         1        1        1
   Slate              bishop 3       1.4      1.9      2.0
   Granite            rook 5         2.3      2.4      3.8
   Marble             queen 9        3.6      8.7      9.6
 
-  - Slate to Granite is close to bishop to rook (chess 0.6): 0.63 at Hard, 0.8 at Advanced, 0.54 at
+  - Slate to Granite is close to bishop to rook (chess 0.6): 0.63 at Medium, 0.8 at Advanced, 0.54 at
     Expert with the strike, against 0.45, 0.56 and 0.42 without it.
-  - The Marble is queen-strength at Advanced and Expert. At Hard it breaks less, because it is also
+  - The Marble is queen-strength at Advanced and Expert. At Medium it breaks less, because it is also
     the piece you lose with (king and queen in one).
   - Basalts are a little stronger than pawns (falls, crushes, the Avalanche, and the forgotten
     Basalt). Breaks leave out the Slate's repositioning and protecting role, so its real value is
@@ -356,7 +356,7 @@ Simulation results
   styles as before; score = wins + half of draws for the side at 6, 0.50 = no difference):
 
   Level    Games   Both at 5   One side at 6   Noise (+/-)
-  Hard     384     0.490       0.490           0.026
+  Medium   384     0.490       0.490           0.026
   Advanced 384     0.529       0.523           0.025
   Expert   128     -           0.488           0.044
 
@@ -367,13 +367,13 @@ Simulation results
   board, new rules):
 
            Breaks (Basalt / Fallen)   Marble kills (Basalt / Fallen)   Broken (Basalt / Fallen)
-  Hard     2.8 / 4.9                  0.09 / 2.0                       4.7 / 5.2
+  Medium   2.8 / 4.9                  0.09 / 2.0                       4.7 / 5.2
   Advanced 3.8 / 3.8                  0.02 / 0.5                       6.9 / 10.4
   Expert   1.3 / 0.9                  0.00 / 0.12                      3.1 / 3.7
 
   - A Fallen Basalt is a Marble threat: it has already broken through to the enemy's back rows,
     where the Marble usually is, and it attacks backward from behind the defence. Per turn on
-    the board it kills Marbles 20-25 times as often as an ordinary Basalt at Hard and Advanced.
+    the board it kills Marbles 20-25 times as often as an ordinary Basalt at Medium and Advanced.
   - It pays for that with exposure (broken about 50% more often at Advanced), and it's rare (3-10%
     of all Basalt turns). Like a passed pawn in chess, it's worth more for where it stands, not
     for how it moves.
@@ -382,13 +382,13 @@ Simulation results
   Is the Fallen Basalt's value driving its statistics? (Basalt / Fallen / Slate values)
 
   Both sides changed together (same seeds and styles as the baseline; per 1,000 turns a piece
-  spends on the board; Hard and Advanced 384 games each):
+  spends on the board; Medium and Advanced 384 games each):
 
                           Basalts reaching the   Fallen Basalt: breaks /   Basalt: breaks /
                           end row per game       Marble kills / broken     broken
-  Hard, 4 / 6 (now)       0.97                   4.6 / 2.1 / 4.7           2.9 / 4.9
-  Hard, Fallen at 4       0.90                   5.9 / 2.7 / 6.5           2.9 / 4.8
-  Hard, Basalt at 6       0.91                   4.2 / 1.9 / 4.8           2.3 / 4.2
+  Medium, 4 / 6 (now)     0.97                   4.6 / 2.1 / 4.7           2.9 / 4.9
+  Medium, Fallen at 4     0.90                   5.9 / 2.7 / 6.5           2.9 / 4.8
+  Medium, Basalt at 6     0.91                   4.2 / 1.9 / 4.8           2.3 / 4.2
   Advanced, 4 / 6 (now)   1.39                   3.1 / 0.25 / 9.2          3.6 / 7.1
   Advanced, Fallen at 4   1.31                   4.7 / 0.53 / 9.3          3.6 / 7.1
   Advanced, Basalt at 6   1.38                   3.1 / 0.47 / 9.8          3.7 / 7.3
@@ -397,7 +397,7 @@ Simulation results
   - The Fallen Basalt's threat is real, not a product of its value. Valued the same as a Basalt
     (4), it broke more and killed more Marbles, not fewer: the AI just used it more boldly and
     lost it more often. It still killed Marbles far more often per turn than a Basalt.
-  - Valuing Basalts more (6) doesn't get more of them to the end row. At Hard the AI trades
+  - Valuing Basalts more (6) doesn't get more of them to the end row. At Medium the AI trades
     them less (fewer breaks by and against Basalts) and slightly fewer arrive; at Advanced nothing
     changes. Protecting Basalts holds them back as much as it keeps them alive.
 
@@ -405,33 +405,33 @@ Simulation results
   changed side; 0.50 = no difference; noise about +/-0.025):
 
   Level    Both current   Fallen at 4   Basalt at 6   Basalt 4 / Fallen 5 / Slate 6
-  Hard     0.490          0.527         0.497         0.496
+  Medium   0.490          0.527         0.497         0.496
   Advanced 0.529          0.480         0.499         0.540
   Expert   -              -             -             0.438 (16 games, too few to read)
 
-  - Fallen at 4 helps at Hard (bolder use pays against weak defence) and hurts at Advanced (caution
+  - Fallen at 4 helps at Medium (bolder use pays against weak defence) and hurts at Advanced (caution
     pays), so neither 4 nor 6 is clearly right.
   - Basalt at 6 changes nothing.
-  - Basalt 4 / Fallen 5 / Slate 6 plays the same as the current values at Hard and Advanced. It
+  - Basalt 4 / Fallen 5 / Slate 6 plays the same as the current values at Medium and Advanced. It
     costs nothing in strength and puts the pieces in the intended order: Slate above Fallen
     Basalt above Basalt (bishop, passed pawn, pawn).
 
   How games end at each level (all runs under the new end-of-game rules, 2026-12-11)
 
-  Every game played with the shuffle rule and wins on pieces: 3,456 Hard, 3,456 Advanced and 736
+  Every game played with the shuffle rule and wins on pieces: 3,456 Medium, 3,456 Advanced and 736
   Expert games, combining the runs with and without the Avalanche and the Stenskred capture and
   with the piece-value tests (none of those changed how games ended by more than a few percent).
-  Hard and Advanced mix all four styles; Expert is Defensive and Balanced only, the slowest styles.
+  Medium and Advanced mix all four styles; Expert is Defensive and Balanced only, the slowest styles.
 
   Level    Marble shattered   Won on pieces   Draw    Unfinished at 800   Median length
-  Hard     97.0%              0.7%            2.4%    0                   132 turns
+  Medium   97.0%              0.7%            2.4%    0                   132 turns
   Advanced 87.6%              6.9%            5.5%    0                   152 turns
   Expert   51.6%              18.3%           28.4%   1.6%                384 turns
 
-  Called games that went to a side on pieces: Hard 22% (23 of 105), Advanced 56% (238 of 427),
+  Called games that went to a side on pieces: Medium 22% (23 of 105), Advanced 56% (238 of 427),
   Expert 39% (135 of 344).
 
-  - Most games end the way the game intends, with a shattered Marble: nearly all at Hard and
+  - Most games end the way the game intends, with a shattered Marble: nearly all at Medium and
     Advanced, and just over half at Expert. Players weaker than Expert make more mistakes, so games
     between human players should shatter at least as often.
   - Almost all called games come from 100 moves without a break. Three identical positions
@@ -452,13 +452,13 @@ Simulation results
 
                        Shattered   On pieces   Draws   Median length   Wins that passed up an
                                                                        immediate win first
-  Hard, before         97.4%       1.0%        1.6%    127             5 of 374 (blunders)
-  Hard, after          97.4%       1.0%        1.6%    127             5 of 374 (blunders)
+  Medium, before       97.4%       1.0%        1.6%    127             5 of 374 (blunders)
+  Medium, after        97.4%       1.0%        1.6%    127             5 of 374 (blunders)
   Advanced, before     87.0%       8.1%        4.9%    149             73 of 334 (2.0 turns each)
   Advanced, after      87.2%       7.8%        4.9%    148             9 of 335 (1.1 turns each)
 
   - Advanced finished 1 game in 5 a couple of turns late; now almost never. In the game above, Advanced
     took the immediate crush 3 times in 20 before the change and 19 in 20 after; Expert 7 and 20.
-  - Hard's games were identical: its shallow search rarely sees a delayed win to tie with, and
+  - Medium's games were identical: its shallow search rarely sees a delayed win to tie with, and
     its few delays are its deliberate random blunders.
   - Results and game lengths are otherwise unchanged.

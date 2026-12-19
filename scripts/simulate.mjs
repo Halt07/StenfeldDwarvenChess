@@ -6,7 +6,7 @@
 //
 // Options (defaults in brackets):
 //   --games N        games to play [32]
-//   --level L        random, easy, medium, hard, advanced or expert, for both sides [hard]
+//   --level L        random, novice, easy, medium, hard, advanced or expert, for both sides [medium]
 //   --style S        a style, a comma list, or "all" [all]. Each style plays
 //                    two games in turn (one with A as Red, one as Black), both
 //                    sides the same style unless --a / --b say otherwise.
@@ -68,7 +68,7 @@ async function main() {
     allowPositionals: true,
     options: {
       games: { type: "string", default: "32" },
-      level: { type: "string", default: "hard" },
+      level: { type: "string", default: "medium" },
       style: { type: "string", default: "all" },
       a: { type: "string", default: "" },
       b: { type: "string", default: "" },
@@ -106,7 +106,7 @@ async function main() {
   };
   // Check the settings before starting any workers
   for (const style of options.styles) {
-    applySpec(defaultSide("hard", "balanced"), `level=${options.level},style=${style}`);
+    applySpec(defaultSide("medium", "balanced"), `level=${options.level},style=${style}`);
   }
   applySpec(defaultSide(options.level, options.styles[0]), options.a);
   applySpec(defaultSide(options.level, options.styles[0]), options.b);
